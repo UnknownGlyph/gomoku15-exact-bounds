@@ -1,147 +1,128 @@
-# Exact Bilateral Move-Length Bounds for 15×15 Freestyle Gomoku — with Lean 4 Formal Soundness Verification & Deterministic Engines
+# gomoku15-exact-bounds
 
-[![Lean 4.36.0](https://img.shields.io/badge/Lean_4-v4.36.0_Zero_Sorry-22c55e.svg)](#2-lean-4-formal-verification--3-tier-tcb)
-[![Paranoid Kernel](https://img.shields.io/badge/leanchecker--paranoid-PASS-10b981.svg)](#2-lean-4-formal-verification--3-tier-tcb)
-[![Upper Bound](https://img.shields.io/badge/Empty_Board_Upper_Bound-T*%20%E2%89%A4%2033%20ply-0284c7.svg)](#1-summary-of-exact-mathematical-results)
-[![Lower Bound](https://img.shields.io/badge/Center_H8_Lower_Bound-T*(H8)%20%E2%89%A5%2025%20ply-f59e0b.svg)](#1-summary-of-exact-mathematical-results)
-[![Dual Engine Cross-Check](https://img.shields.io/badge/Immutable_V155_Cross--Check-376%2F376_Zero_Mismatch-8b5cf6.svg)](#1-summary-of-exact-mathematical-results)
+[![Lean 4.36.0](https://img.shields.io/badge/Lean_4-v4.36.0-blue.svg)](./lean4)
+[![Axioms](https://img.shields.io/badge/Axioms-Standard_Only-brightgreen.svg)](#trusted-computing-base--verification-boundaries)
+[![Release](https://img.shields.io/badge/Release-v1.0.0_Timestamped-informational.svg)](https://github.com/UnknownGlyph/gomoku15-exact-bounds/releases/tag/v1.0.0)
+[![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg)](./LICENSE)
 
-> **[简体中文完整文档 (README_CN.md)](./README_CN.md)** · **[V295 Upper-Bound Report](./docs/V295_EMPTY_BOARD_W33_REPORT.md)** · **[V297 Bilateral Proof Report](./docs/V297_BILATERAL_PROOF_REPORT.md)**
+[中文文档](./README_CN.md) · [V295 Report](./docs/V295_EMPTY_BOARD_W33_REPORT.md) · [V297 Report](./docs/V297_BILATERAL_PROOF_REPORT.md) · [Cryptographic Timestamps](./timestamps/VERIFY_TIMESTAMP.md)
 
-This repository presents reproducible computer-assisted proofs, the **first Lean 4 formal soundness verification framework** for **15×15 Freestyle Gomoku** (unrestricted connect-five, overlines win, Black moves first, ply counted from the empty board), and **100% deterministic, neural-network-free playing engines** extracted directly from the audited strategies.
-
----
-
-## 1. Summary of Exact Mathematical Results
-
-Let $T^*$ denote the exact worst-case guaranteed winning length (in total plies from the empty 15×15 board) for Black under optimal play by both sides, and let $T^*(H8)$ denote the analogous value conditioned on the center opening $B_1 = \text{H8}$. Let $W_T(S) = \mathrm{FALSE}$ mean that Black cannot force a win from position $S$ within total ply $\le T$ (equivalently, White has a deterministic non-losing defense through ply $T$).
-
-### Bilateral Quantitative Bounds & Comparison with Prior Literature
-
-| Result | Scope & Exact Statement | Comparison to Prior Literature | Verification Scale & Cross-Check |
-| :--- | :--- | :--- | :--- |
-| **Global Empty-Board Upper Bound (`V295`)** | **$T^* \le 33$ ply** (Black forces a win from the empty board in at most 33 plies against all 224 legal White 2nd moves) | Tightens L. V. Allis's classical 1993/1994 *Victoria* solution (35-ply reference line) to an explicit, zero-trust audited global worst-case bound of **33 plies** (`-2 ply`) | All **35 / 35** $D_4$ orbits (**224 / 224** cells), `63,023` explicit trees, `26,539,508` zero-trust audited nodes; `V155` `308/308` zero mismatch |
-| **34/35-Orbit Tight Upper Bound (`V296`)** | **34 / 35 $D_4$ orbits** (**220 / 224** cells, including the full Direct `W2=H7` orbit `222/222` and `221/222` cells of Slant Puyue `H8-G7-I8`) strictly satisfy **$\le 31$ ply** | Isolates the entire 31-ply upper-bound frontier down to a single 4th-move bottleneck (`W2=G7, B3=I8, W4=J8`) | `84,960` trees (`920.24 MB`, `27,578,529` nodes) zero-trust audited; `V155` `328/328` zero mismatch |
-| **Global Empty-Board Lower Bound (`V290`)** | **$T^* \ge 23$ ply** ($W_{21} = \mathrm{FALSE}$ for every first move $B_1 \in \{1,\dots,225\}$) | First published unconditional empty-board move-length lower bound for 15×15 Freestyle Gomoku | `225/225` $B_1$, `50,175/50,175` 3-ply roots zero-recursion audited `PASS` |
-| **Center-Opening Lower Bound (`V297` Thm C)** | **$T^*(H8) \ge 25$ ply** ($W_{23} = \mathrm{FALSE}$ for $B_1=\text{H8}, W_2=\text{H7}$ against all `223/223` legal Black 3rd moves) | Strictly advances the center-opening lower bound by `+2 ply` over `V290` (`23 → 25`) | `118/118` mirror orbits (`223/223` $B_3$), `3,147` unique `FALSE` facts, `1,009,462,000` states; Lean 4 native-checked (`3,413` nodes) & `V155` `16/16` |
-| **Puyue Mainline 5-Ply Lower Bounds (`V297` Thm A & B)** | For `P5_I7 = (H8, G7, I8, J8, I7)` vs. `W6 = G9`, all `219/219` legal $B_7$ satisfy **$W_{29} = \mathrm{FALSE}$ ($\ge 31$ ply)** AND **$W_{31} = \mathrm{FALSE}$ ($\ge 33$ ply)** | Mathematically refutes any 31-ply winning strategy on the primary Puyue `B5=I7 -> W6=G9` branch (fixing its exact optimal worst-case length at $\ge 33$ ply) | `W31`: `6,062` unique `FALSE` facts, `1,169,745,369` states; Lean 4 native-checked (`6,521` nodes) & `V155` `16/16`; cumulative `V288–V297` **`376/376` zero mismatch** |
-
-### Scientific Integrity & Open Frontier Notice
-
-> **Important Honesty Statement on Global White 31-Ply Defense:**
-> - **Globally proven unconditional bounds:** $23 \le T^* \le 33$ (arbitrary $B_1$) and **$25 \le T^*(H8) \le 33$** ($B_1 = \text{H8}$).
-> - **What IS mathematically proven for White:**
->   1. Arbitrary empty board: White survives unconditionally through **21 plies** ($T^* \ge 23$, `V290`).
->   2. Center opening `B1 = H8`: White survives unconditionally through **23 plies** ($T^*(H8) \ge 25$, `V297` Thm C, `PROVEN_WHITE_H8_W23`).
->   3. Puyue mainline 5-ply `H8-G7-I8-J8-I7`: White survives unconditionally through **31 plies** ($W_{31} = \mathrm{FALSE}$, `V297` Thm B, `PROVEN_WHITE_P5_I7_W31`).
-> - **What is NOT yet globally proven:** A global empty-board proof of $W_{31} = \mathrm{FALSE}$ (i.e., $T^* \ge 33$ for *all* Black openings such as `B5=H9`, other slant $B_3$, or off-center $B_1$) remains an **open research frontier** (`T* ∈ {23, 25, 27, 29, 31, 33}`, `T*(H8) ∈ {25, 27, 29, 31, 33}`).
-> - Accordingly, our deterministic White engine **explicitly tags every move** as either mathematically proven (`PROVEN_WHITE_H8_W23`, `PROVEN_WHITE_P5_I7_W31`), live-verified by exact `V292` (`LIVE_VERIFIED_W31_SAFE`), or deterministic frontier defense (`DETERMINISTIC_FRONTIER_W31`)—never conflating proven theorems with open-frontier heuristics.
+Computer-assisted bilateral move-length bounds, a Lean 4 formal soundness verification library, and deterministic playing engines for **15×15 Freestyle Gomoku** (Black moves first; first line of $\ge 5$ stones wins; no restrictions; all plies counted from the empty board).
 
 ---
 
-## 2. Lean 4 Formal Verification & 3-Tier TCB
+## Exact Bounds
 
-All Lean 4 proofs live in [`lean4/`](./lean4/) using **Lean `v4.36.0`** with **zero external library dependencies (no Mathlib required)**, **zero `sorry`**, **zero `native_decide`**, and **zero custom axioms**.
+Let $T^*$ be the worst-case guaranteed winning ply for Black from the empty board under optimal play, $T^*(\mathrm{H8})$ the value conditioned on $B_1 = \mathrm{H8}$, and $T(S)$ the value from a fixed position $S$. Write $W_T(S) = \mathrm{FALSE}$ if Black cannot force a win from $S$ within total ply $\le T$.
 
-### Transparent 3-Tier Trusted Computing Base (TCB)
+| Target | Bound | Scope / Proof Scale | Audit & Cross-Check | Artifact |
+| :--- | :--- | :--- | :--- | :--- |
+| Empty board (global upper) | $T^* \le 33$ | `35/35` $D_4$ orbits (`224/224` $W_2$), `63,023` trees, `26,539,508` nodes | Zero-trust audited; `V155` `308/308` match | [`v295_full35_w33_total_audit.json`](./audits/v295_full35_w33_total_audit.json) |
+| Empty board (31-ply frontier) | `34/35` orbits $\le 31$ | `220/224` $W_2$ (`98.21%`), Direct `H7` `222/222`, Puyue `I8` `221/222` (only `W4=J8` open), `84,960` trees, `27,578,529` nodes | Zero-trust audited; `V155` `328/328` match | [`v296_stage_w31_total_audit.json`](./audits/v296_stage_w31_total_audit.json) |
+| Empty board (global lower) | $T^* \ge 23$ | `225/225` $B_1$, `50,175/50,175` 3-ply roots ($W_{21}=\mathrm{FALSE}$) | Zero-recursion audited (`V290`) | [`V297_BILATERAL_PROOF_REPORT.md`](./docs/V297_BILATERAL_PROOF_REPORT.md) |
+| Center opening $B_1=\mathrm{H8}$ | $T^*(\mathrm{H8}) \ge 25$ | `118/118` mirror orbits (`223/223` $B_3$, $W_2=\mathrm{H7}$), `3,147` `FALSE` facts, `1,009,462,000` states | Audited; `V155` `16/16`; Lean structure/M9 checked (`3,413` nodes) | [`v297_h8_w23_audit.json`](./audits/v297_h8_w23_audit.json) |
+| Puyue `P5_I7` + `W6=G9` ($W_{29}$) | $T(S) \ge 31$ | `219/219` $B_7$, `1,096` `FALSE` facts, `271,767,707` states | Audited; `V155` `16/16`; Lean structure/M9 checked (`1,221` nodes) | [`v297_p5_puyue_i7_w29_audit.json`](./audits/v297_p5_puyue_i7_w29_audit.json) |
+| Puyue `P5_I7` + `W6=G9` ($W_{31}$) | $T(S) \ge 33$ | `219/219` $B_7$, `6,062` `FALSE` facts, `1,169,745,369` states (`1259.2s`) | Audited; `V155` `16/16`; Lean structure/M9 checked (`6,521` nodes) | [`v297_p5_puyue_i7_w31_audit.json`](./audits/v297_p5_puyue_i7_w31_audit.json) |
 
-| Tier | Verification Mechanism | What Is Formally Verified | Axioms / Trust Assumptions |
-| :--- | :--- | :--- | :--- |
-| **Tier 1: Pure Lean 4 Kernel + `leanchecker-paranoid`** | Machine-checked inside the Lean 4.36.0 kernel and independently re-checked by `leanchecker-paranoid` | • `Gomoku/Board.lean`: 15×15 board, 572 winning lines (`allLines5List_length = 572`, pairwise cell distinctness)<br>• `Gomoku/Symmetry.lean`: Dihedral group $D_4$ bijectivity, `H8` fixed point, invariance of all 572 lines (`hasFive_actSet_iff`), exact partition of all **224** legal $W_2$ squares into **35** canonical orbits (`orbits35_cover_all_224_w2`)<br>• `Gomoku/Game.lean`: Horizon-bounded game semantics, horizon monotonicity, $D_4$ game equivalence (`blackWinsWithin_d4_iff`), 35-orbit global reduction (`empty_board_win_of_orbits35`), strict no-pass Black-stone monotonicity (`blackWinsWithin_mono_black`), and **Theorem M9 Superset Refutation** (`theorem_M9_superset_refute`)<br>• `Gomoku/Verifier.lean`: **Theorem M18-Exact** per-line white-step advancement immunity (`checkWinCert_immune_white`), **Win-Tree Soundness** (`checkWinCert_sound` covering `A5/A1/AD4/A/F1/F2/F3-M18/WAll`), and **Defense-Tree Soundness** (`checkDefCert_sound` covering `zero/whiteWin/wMove/bAll/m9Superset`)<br>• `Gomoku/Witnesses.lean`: Pure kernel `decide` proofs of real 15×15 `Direct_H7_G7_W31` 5-ply & 7-ply winning certificates + M9 31-ply defense witness | Only standard Lean foundations: `[propext, Classical.choice, Quot.sound]`. **Zero `sorryAx`**, **zero `Lean.ofReduceBool`** |
-| **Tier 2: Lean 4 Verified-Source Native Checker** | Native executable `gomoku_lean_checker` compiled directly from the Tier-1 verified Lean 4 source (`lean4/Main.lean`) | • Full 35/35 $D_4$ orbit strategy book (`224/224` cells, `34/35` $\le 31$ ply, `2,847` `B_BRANCH` nodes)<br>• `60/60` real 15×15 `V296` explicit winning certificates (including `F2` & `F3/M18-Exact` nodes) checked directly by `Gomoku.checkWinCert`<br>• All 3 full `V297` refutation trees (`h8_w23`: `3,413` nodes / `223/223` $B_3$; `p5_i7_w29`: `1,221` nodes; `p5_i7_w31`: `6,521` nodes — `11,155` total nodes checked for board legality, horizon conservation, full empty-cell coverage, and M9 superset inclusion) | Lean 4 compiler & runtime + JSON parser |
-| **Tier 3: Deterministic C++17 Solvers & Dual-Engine Cross-Check** | Single-source exact C++17 solvers (`V292`, `V295`, `V296`) audited by zero-trust Python verifiers + immutable legacy baseline `v155_baseline.exe` | Full `V295` (`26.5M` nodes), `V296` (`27.6M` nodes), and `V297` (`10,305` unique `FALSE` leaf facts across `2.45B` exact states), with **`376/376` zero-mismatch cross-check** against immutable `V155` | C++17 compiler (`g++ -O3`) & independent dual-engine consistency |
+- **Current unconditional intervals**: $23 \le T^* \le 33$ (empty board), $25 \le T^*(\mathrm{H8}) \le 33$ (center opening).
+- **Cumulative dual-engine cross-check** (`V288–V297` vs. immutable `v155_baseline.exe`): `376 / 376` zero mismatch.
+- **Note on fixed-branch bounds**: Global $T^* \le 33$ (achieved via Slant `B3=I7`) and local $T(S) \ge 33$ for $S=(\mathrm{H8,G7,I8,J8,I7,G9})$ do **not** imply $T(S) = 33$; proving an upper bound on $T(S)$ requires a dedicated winning tree rooted at $S$.
+- **Note on global White 31-ply defense**: Global $W_{31} = \mathrm{FALSE}$ ($T^* \ge 33$) remains open. Proven non-losing White bounds are $W_{21}$ (global), $W_{23}$ (`B1=H8`), and $W_{31}$ (fixed branch $S$).
 
-### Reproducing All Lean 4 Proofs Locally
+---
+
+## Trusted Computing Base & Verification Boundaries
+
+The [`lean4/`](./lean4) project builds on **Lean `v4.36.0`** with zero external dependencies, zero `sorry`, zero `native_decide`, and passes `leanchecker-paranoid`. All theorems depend solely on `[propext, Classical.choice, Quot.sound]`.
+
+### Formalized Theorems (Lean 4 Kernel)
+
+| Module | Proved Theorems |
+| :--- | :--- |
+| [`Board.lean`](./lean4/Gomoku/Board.lean) | `allLines5List_length` (`= 572`), `allLines5_all_distinct`, `hasFive_insert_false_of_no_pure_four` |
+| [`Symmetry.lean`](./lean4/Gomoku/Symmetry.lean) | `D4` bijectivity, `D4.apply_centerH8`, `D4.hasFive_actSet_iff`, `canonicalOrbits35_length` (`= 35`), `orbits35_cover_all_224_w2` (`= 224`) |
+| [`Game.lean`](./lean4/Gomoku/Game.lean) | `blackWinsWithin_mono_rem`, `blackWinsWithin_d4_iff`, `empty_board_win_of_orbits35`, `blackWinsWithin_mono_black` (no-pass), `theorem_M9_superset_refute` |
+| [`Verifier.lean`](./lean4/Gomoku/Verifier.lean) | `checkWinCert_immune_white` (Theorem M18-Exact per-line advancement), `checkWinCert_sound` (full `A5/A1/AD4/AT10/A/F1/F2/F3/WAll`), `checkDefCert_sound` (`zero/whiteAlreadyFive/whiteWin/wMove/bAll/m9Superset`) |
+| [`Witnesses.lean`](./lean4/Gomoku/Witnesses.lean) | Pure-kernel `decide` theorems on real 15×15 `Direct_H7_G7_W31` 5-ply/7-ply certificates and M9 31-ply defense witness |
+
+### Native Checker (`gomoku_lean_checker`) Explicit Trust Boundaries
+
+This repository establishes **formal verifier soundness** rather than full end-to-end Lean kernel certification of all 26.5M upper-bound nodes or all `V297` leaves:
+
+| Command (`lean4/Main.lean`) | Verified by Lean 4 Binary | Explicit Remaining Trust Boundary |
+| :--- | :--- | :--- |
+| `verify-orbits` | 35/35 $D_4$ canonical orbit coverage (`224/224` $W_2$), declared bounds ($\le 33$, `34/35` $\le 31$), `2,847` `B_BRANCH` skeleton legality | Leaf winning trees are not bundled in Git (full `V295/V296` ~1.1 GB archives exceed GitHub limits; use `verify-win-list` on full archives) |
+| `verify-win-certs` / `verify-win-list` | Invokes soundness-proved `Gomoku.checkWinCert` across all 8 production node types (`A5/A1/AD4/AT10/A/F1/F2/F3`). Bundled sample: **`500/500`** `Direct_H7_G7_W31` certs (`max_total_ply=31`, `30.5s`); local batch test: **`2,000/2,000`** certs (`147,552` tree nodes, `143.1s`) | Extending `verify-win-list` from sampled/local batches to all `63,023` `V295` + `84,960` `V296` files |
+| `verify-def-certs` | Invokes soundness-proved `Gomoku.checkDefCert` on explicit defense trees (`6/6` bundled covering all 6 constructors incl. full 221-cell `bAll` + `m9Superset`) | Sample-level explicit `DefCert` trees |
+| `verify-v297` | Full `V297` tree topology (`11,155` nodes), board disjointness, horizon conservation, 100% empty-cell / 223-orbit coverage, and Theorem M9 superset inclusion | `LEAF_FALSE` game-theoretic truth is **not** re-proved by `checkDefCert`; it relies on single-source `V292` (`SHA256` locked) + `V155` dual-engine cross-check |
+
+---
+
+## Reproducibility
 
 ```bash
+# 1. Lean 4 build, #print axioms audit, leanchecker-paranoid, and native checker on all 6 datasets
 python tests/verify_lean4.py
-```
 
-Or step-by-step inside `lean4/`:
-```bash
-cd lean4
-lake build Gomoku gomoku_lean_checker
-lake env leanchecker-paranoid Gomoku
-```
+# 2. Stream-verify arbitrary external directories of V294/V295/V296 JSON certificates via Gomoku.checkWinCert
+#    (list.txt contains one JSON certificate path per line)
+lean4/.lake/build/bin/gomoku_lean_checker verify-win-list list.txt
 
----
-
-## 3. Deterministic Playing & Verification Program
-
-All playing engines are **100% deterministic** (zero randomness, zero neural networks):
-
-1. **`Black33DeterministicEngine`** (`app/deterministic_engine.py`):
-   - Loads the compact `11.1 KB` 35-orbit audited opening skeleton [`data/black33_book.json.gz`](./data/black33_book.json.gz) (`34/35` orbits $\le 31$ ply, `35/35` orbits $\le 33$ ply).
-   - Maps any of White's 224 legal 2nd moves via $D_4$ symmetry into its canonical orbit, follows the audited `B_BRANCH` tree, and switches to the compiled deterministic C++17 exact VCT solver (`gomoku_v296_fast_srv_v2` / `gomoku_v295_dfpn_vct`) at leaf/M18-immune nodes to export and execute an explicit winning VCT tree in milliseconds—guaranteeing a forced Black win in **$\le 33$ plies** (and $\le 31$ plies on 34/35 orbits).
-2. **`WhiteDefenseEngine`** (`app/deterministic_engine.py`):
-   - **`proven_h8_w23` (`PROVEN_WHITE_H8_W23`)**: Loads `data/v297_h8_w23_proof.json.gz` + exact `V292` leaf defender — mathematically guaranteed **non-losing through 23 plies** against all 223 Black 3rd moves after `B1=H8`.
-   - **`proven_p5_i7_w31` (`PROVEN_WHITE_P5_I7_W31`)**: Loads `data/v297_p5_i7_w31_proof.json.gz` + exact `V292` leaf defender — mathematically guaranteed **non-losing through 31 plies** from `H8-G7-I8-J8-I7` against all 219 Black 7th moves.
-   - **`frontier_w31` (`DETERMINISTIC_FRONTIER_W31`)**: Full-board deterministic slant defense (`W2=G7`, `W4=J8`), automatically locking into `PROVEN_WHITE_P5_I7_W31` whenever Black enters `B5=I7`, and running live exact `V292` refutation checks (`LIVE_VERIFIED_W31_SAFE`) plus deterministic tactical defense on unproven frontier branches.
-
-### Quick Start
-
-```bash
-# 1. Compile the three pure C++17 deterministic solvers into engine/bin/
+# 3. Compile pure C++17 deterministic solvers (V292, V295, V296) into engine/bin/
 python engine/build_engines.py
 
-# 2. Run the full automated test suite (all 35 D4 orbits + symmetry + White proven defenses)
+# 4. Run end-to-end deterministic engine verification (41 Black games across all 35 orbits + proven White defenses)
 python tests/run_all_tests.py
-
-# 3. Launch the interactive local Web Board UI (http://127.0.0.1:8765/)
-python app/play_gomoku.py --web --port 8765
-
-# Or play in the terminal CLI:
-python app/play_gomoku.py --cli --mode black33
-python app/play_gomoku.py --cli --mode white_p5_w31
-python app/play_gomoku.py --cli --mode white_h8_w23
 ```
 
-### Verified End-to-End Test Results (`tests/run_all_tests.py`)
+### Deterministic Playing Engines (`app/`)
 
-- **TEST 1 (`Black33DeterministicEngine`, all 35 canonical $D_4$ orbits + 6 rotated/reflected $W_2$)**: `41 / 41` Black wins (`100%`), `worst_ply = 23 <= 33`, deterministic replay `EXACT_MATCH` (`21.96s`).
-- **TEST 2 (`WhiteDefenseEngine`, `proven_h8_w23`, `V297` Thm C)**: `8 / 8` center-opening attacks (`G7, G8, G9, I9, I7, H9, F8, A3`) held strictly non-losing through ply 23 (`0` Black wins).
-- **TEST 3 (`WhiteDefenseEngine`, `proven_p5_i7_w31`, `V297` Thm B)**: `6 / 6` primary Puyue `P5_I7` attacks (including `B7=H9 -> W8=H10 -> B9=F8`, `F7, G8, J9, F8, A1`) held strictly non-losing through ply 31 (`0` Black wins).
-- **TEST 4 (`Black33` vs. `WhiteFrontier31` self-play)**: Black wins deterministically at ply 23 (`<= 33`).
+- **Black (`Black33DeterministicEngine`)**: Uses `data/black33_book.json.gz` (`11.1 KB`, all 35 $D_4$ orbits) + deterministic C++17 VCT solver (`V296`/`V295`). Guaranteed win in $\le 33$ plies (`34/35` orbits $\le 31$). Tested `41/41` wins (`worst_ply = 23`, exact deterministic replay).
+- **White (`WhiteDefenseEngine`)**: Explicitly tags every move:
+  - `PROVEN_WHITE_H8_W23`: Exact `V297` Thm C tree + `V292` leaf defense (proven non-losing through ply 23 after `B1=H8`; tested `8/8`).
+  - `PROVEN_WHITE_P5_I7_W31`: Exact `V297` Thm B tree + `V292` leaf defense (proven non-losing through ply 31 from `H8-G7-I8-J8-I7`; tested `6/6`).
+  - `LIVE_VERIFIED_W31_SAFE` / `DETERMINISTIC_FRONTIER_W31`: Deterministic slant opening + live `V292` checks on unproven global 31-ply branches.
+
+```bash
+python app/play_gomoku.py --web --port 8765       # Local Web UI (http://127.0.0.1:8765/)
+python app/play_gomoku.py --cli --mode black33    # Terminal CLI: black33 | white_p5_w31 | white_h8_w23 | white_w31
+```
 
 ---
 
-## 4. Repository Structure
+## Repository Structure
 
 ```text
-gomoku15-exact-bounds/
-├── lean4/                          # Zero-sorry Lean 4.36.0 formalization & native checker
-│   ├── lean-toolchain              # leanprover/lean4:v4.36.0
-│   ├── lakefile.toml
-│   ├── Gomoku.lean
-│   ├── Main.lean                   # Verified-source native checker (gomoku_lean_checker)
-│   └── Gomoku/
-│       ├── Board.lean              # 15x15 board & 572 winning lines
-│       ├── Symmetry.lean           # D4 group, H8 fixed point, 35 orbits = 224 cells
-│       ├── Game.lean               # Bounded game semantics, D4 invariance, Theorem M9
-│       ├── Verifier.lean           # Theorem M18-Exact, WinCert & DefCert Soundness
-│       └── Witnesses.lean          # Pure-kernel `decide` theorems on real 15x15 certs
-├── engine/                         # Pure C++17 deterministic exact solvers (no external deps)
-│   ├── build_engines.py            # Cross-platform one-click build script
-│   ├── gomoku_v292_vct_solver.cpp  # Exact refutation / lower-bound solver (SHA256 locked)
-│   ├── gomoku_v295_dfpn_vct.cpp    # Deterministic DF-PN + VCT solver
-│   └── gomoku_v296_fast_srv_v2.cpp # High-speed M18-Exact VCT proof-tree server
-├── app/                            # 100% deterministic playing & verification app (stdlib only)
-│   ├── gomoku_core.py              # Board rules, D4 symmetry, explicit WinTreePlayer
-│   ├── deterministic_engine.py     # Black33DeterministicEngine & WhiteDefenseEngine
-│   └── play_gomoku.py              # Interactive Web UI + CLI + demo runner
-├── data/                           # Compact gzip-compressed audited strategy & proof trees
-│   ├── black33_book.json.gz        # 11.1 KB: All 35/35 D4 orbits (2,847 B_BRANCH nodes)
-│   ├── sample_v296_win_certs.json.gz # 60 real V296 explicit trees verified by Lean 4 checkWinCert
-│   ├── v297_h8_w23_proof.json.gz   # Full V297 Thm C proof tree (T*(H8) >= 25)
-│   ├── v297_p5_i7_w29_proof.json.gz# Full V297 Thm A proof tree (P5_I7 W29 = FALSE)
-│   └── v297_p5_i7_w31_proof.json.gz# Full V297 Thm B proof tree (P5_I7 W31 = FALSE)
-├── audits/                         # Complete zero-trust JSON audit certificates & V155 cross-checks
-├── docs/                           # Full technical proof reports (V295 & V297)
-└── tests/                          # End-to-end Lean 4 & deterministic engine verification suites
+├── lean4/          # Lean 4.36.0 formalization (Gomoku/*.lean) & native checker (Main.lean)
+├── engine/         # Pure C++17 deterministic solvers (V292, V295, V296) & build_engines.py
+├── app/            # Deterministic Black-33 / White-defense engines, CLI & local Web UI
+├── data/           # Compact gzipped strategy book (11 KB), 500 WinCerts, 6 DefCerts, 3 full V297 trees
+├── audits/         # Zero-trust audit JSONs, V155 cross-checks (376/376), and V297 audit scripts
+├── timestamps/     # Release v1.0.0 manifest, DigiCert & Sectigo RFC 3161 .tsr, Bitcoin .ots, SWH receipt
+├── docs/           # Technical proof reports (V295, V297)
+└── tests/          # Automated Lean 4 and deterministic engine verification suites
 ```
 
 ---
 
-## 5. Citation & License
+## Research Roadmap
 
-Released under the [MIT License](./LICENSE). If you use this Lean 4 formalization, exact bilateral bounds, or deterministic solvers in research, please cite this repository along with L. V. Allis, H. J. van den Herik, and M. P. H. Huntjens (1996), *"Go-Moku and Threat-Space Search"*.
+| Priority | Objective |
+| :---: | :--- |
+| **S** | Close remaining Black 5th moves (e.g., `B5=H9`, `F9`) under `H8-G7-I8-J8` at $W_{31}$, or find an alternative Black 3rd move achieving $\le 31$ ply on the Slant `W2=G7` orbit |
+| **A** | Extend unconditional global lower bounds ($W_{23} \to W_{25} \to W_{27}$); archive full `~1.1 GB` raw certificates on Zenodo (DOI) and run full-corpus `gomoku_lean_checker verify-win-list` |
+| **B** | Persistent transposition tables & distributed proof-tree verification targeting $10^{11}$–$10^{12}$ states |
+
+---
+
+## Citation
+
+```bibtex
+@misc{gomoku15_exact_bounds_2026,
+  author       = {UnknownGlyph},
+  title        = {Exact Bilateral Move-Length Bounds and Lean 4 Formal Soundness Verification for 15x15 Freestyle Gomoku},
+  year         = {2026},
+  howpublished = {\url{https://github.com/UnknownGlyph/gomoku15-exact-bounds}},
+  note         = {Release v1.0.0 (commit 2c9f865), RFC 3161 & OpenTimestamps anchored}
+}
+```

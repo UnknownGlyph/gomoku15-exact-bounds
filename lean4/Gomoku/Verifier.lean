@@ -54,6 +54,10 @@ theorem isReadyFourAt_preserved_not_mem {atk defn : StoneSet} {l : Line5} {q d :
 @[inline] def isPureThree (atk defn : StoneSet) (l : Line5) : Bool :=
   l.countOn atk == 3 && l.countOn defn == 0
 
+/-- 棋盘上 `atk` 方是否存在至少一条纯三线（即下一步可反冲四）。 -/
+def hasPureThree (atk defn : StoneSet) : Bool :=
+  allLines5List.any (fun l => isPureThree atk defn l)
+
 /-- 单个活三双四叉见证：落点 `u` 与两条纯攻三线 `l1, l2` 及其另外两个空端点 `v1 ≠ v2`。
     若白方未落入 `{u, v1, v2}` 且未制造反冲四，则黑方下 `u` 后在 `l1, l2` 上形成以 `v1 ≠ v2` 为空位的双冲四 `AD4`！ -/
 structure ForkWitness where
@@ -100,6 +104,8 @@ inductive WinCert where
   | a1 (m : Coord) (lid : Fin 572)
   /-- 白方回合双冲四/活四终结：白无立即五连，黑有两条纯攻 4 线 `l1, l2` 唯一空位 `e1 ≠ e2`（2 ply）。 -/
   | ad4 (l1 l2 : Fin 572) (e1 e2 : Coord)
+  /-- 定理 T10（双向活三/双四叉无阻必杀）：黑落 `m` 后白无纯四/纯三，且黑双四叉族的共同击中集为空（5 ply）。 -/
+  | at10 (m : Coord) (forks : List ForkWitness)
   /-- 黑方回合进攻落子 `m` 后进入白方回合子树 `c`。 -/
   | atk (m : Coord) (c : WinCert)
   /-- 白方回合唯一冲四强制防守：黑在 `lid` 上有唯一成五点 `d`，白不堵 `d` 则黑立胜，白堵 `d` 进 `c`。 -/
@@ -120,6 +126,8 @@ def WinCert.usesCell (cert : WinCert) (q : Coord) : Bool :=
   | .a1 m lid => (q == m) || (getLine5 lid).mem q
   | .ad4 l1 l2 e1 e2 =>
       (q == e1) || (q == e2) || (getLine5 l1).mem q || (getLine5 l2).mem q
+  | .at10 m forks =>
+      (q == m) || forks.any (fun fw => fw.hits q)
   | .atk m c => (q == m) || c.usesCell q
   | .f1 lid d c => (q == d) || (getLine5 lid).mem q || c.usesCell q
   | .f2 forks ch => forks.any (fun fw => fw.hits q) || usesCellList ch q
@@ -163,6 +171,7 @@ def WinCert.lineWhiteSteps (cert : WinCert) (l : Line5) : Nat :=
   | .a5 _ => 0
   | .a1 _ _ => 0
   | .ad4 _ _ _ _ => 0
+  | .at10 _ _ => 0
   | .atk _ c => c.lineWhiteSteps l
   | .f1 _ d c => (if l.mem d then 1 else 0) + c.lineWhiteSteps l
   | .f2 _ ch => lineWhiteStepsList ch l
@@ -235,6 +244,21 @@ def checkWinCert (b w : StoneSet) (blackTurn : Bool) (rem : Nat) (cert : WinCert
         (e1 != e2) &&
         isReadyFourAt b w (getLine5 l1) e1 &&
         isReadyFourAt b w (getLine5 l2) e2
+    | .at10 m forks =>
+        match rem with
+        | 0 => false
+        | 1 => false
+        | 2 => false
+        | 3 => false
+        | 4 => false
+        | _ + 5 =>
+            let b' := b.insert m
+            blackTurn && (!hasPureFour w b) && isEmptyCell b w m &&
+            (!hasPureFour w b') && (!hasPureThree w b') &&
+            (!forks.isEmpty) &&
+            forks.all (ForkWitness.valid b' w) &&
+            (List.finRange 225).all fun d =>
+              if isEmptyCell b' w d then forks.any (fun fw => !fw.hits d) else true
     | .atk m c =>
         match rem with
         | 0 => false
@@ -350,6 +374,26 @@ theorem hasPureFour_insert_false_of_safe_white {b w : StoneSet} {q : Coord} {k :
         exact ⟨l, hl, ⟨hc4, hb0⟩⟩
       simp [hno4] at h4old
 
+theorem hasPureThree_insert_false_of_safe_white {b w : StoneSet} {q : Coord} {k : Line5 → Nat}
+    (hno3 : hasPureThree w b = false)
+    (hsafe : ∀ l ∈ allLines5List, l.mem q = true → l.countOn b = 0 → l.countOn w + 1 + k l < 3) :
+    hasPureThree (w.insert q) b = false := by
+  cases h : hasPureThree (w.insert q) b
+  · rfl
+  · exfalso
+    simp only [hasPureThree, List.any_eq_true, isPureThree, Bool.and_eq_true, beq_iff_eq] at h
+    obtain ⟨l, hl, ⟨hc3, hb0⟩⟩ := h
+    by_cases hmq : l.mem q = true
+    · have hs := hsafe l hl hmq hb0
+      have hle := Line5.countOn_insert_le_all hl (s := w) q
+      omega
+    · have hmqf : l.mem q = false := by cases hm : l.mem q <;> simp_all
+      rw [Line5.countOn_insert_not_mem w l q hmqf] at hc3
+      have h3old : hasPureThree w b = true := by
+        simp only [hasPureThree, List.any_eq_true, isPureThree, Bool.and_eq_true, beq_iff_eq]
+        exact ⟨l, hl, ⟨hc3, hb0⟩⟩
+      simp [hno3] at h3old
+
 theorem isWhiteCounterFourMove_preserved_of_safe_white {b w : StoneSet} {q d : Coord} {k : Line5 → Nat}
     (hsafe : ∀ l ∈ allLines5List, l.mem q = true → l.countOn b = 0 → l.countOn w + 1 + k l < 3)
     (h : isWhiteCounterFourMove b (w.insert q) d = true) :
@@ -436,6 +480,65 @@ theorem checkWinCert_immune_white : (cert : WinCert) →
       exact ⟨⟨⟨⟨⟨ht, hr⟩, hasPureFour_insert_false_of_safe_white hno4 hsafe⟩, hne⟩,
               isReadyFourAt_preserved_not_mem hr1 huse.1.2⟩,
               isReadyFourAt_preserved_not_mem hr2 huse.2⟩
+    · simp [hw5] at hchk
+  | .at10 m forks, b, w, t, rem, q, hdisj, hemp, huse, hsafe, hchk => by
+    simp only [isEmptyCell, Bool.and_eq_true, Bool.not_eq_true'] at hemp
+    simp only [WinCert.usesCell, Bool.or_eq_false_iff, beq_eq_false_iff_ne, List.any_eq_false] at huse
+    obtain ⟨hneqm, huse_f⟩ := huse
+    unfold checkWinCert at hchk ⊢
+    cases hw5 : hasFive w
+    · rw [hw5] at hchk
+      have hw5' := hasFive_insert_false_of_safe_white hw5 hsafe hemp.1 hdisj
+      rw [hw5']; simp only [Bool.false_eq_true, ↓reduceIte] at hchk ⊢
+      match rem with
+      | 0 => simp at hchk
+      | 1 => simp at hchk
+      | 2 => simp at hchk
+      | 3 => simp at hchk
+      | 4 => simp at hchk
+      | _ + 5 =>
+        simp only [Bool.and_eq_true, Bool.not_eq_true'] at hchk ⊢
+        obtain ⟨⟨⟨⟨⟨⟨⟨ht, hno4⟩, hm_emp⟩, hno4'⟩, hno3'⟩, hne_f⟩, hval_f⟩, hall_d⟩ := hchk
+        have hsafe_bm : ∀ l ∈ allLines5List, l.mem q = true → l.countOn (b.insert m) = 0 →
+            l.countOn w + 1 + (WinCert.at10 m forks).lineWhiteSteps l < 3 := by
+          intro l hl hmq hb0
+          exact hsafe l hl hmq (countOn_insert_zero_imp hb0)
+        simp only [isEmptyCell, Bool.and_eq_true, Bool.not_eq_true'] at hm_emp
+        have hm_emp' : isEmptyCell b (w.insert q) m = true := by
+          simp only [isEmptyCell, Bool.and_eq_true, Bool.not_eq_true']
+          exact ⟨hm_emp.1, by rw [StoneSet.insert_ne w (Ne.symm hneqm)]; exact hm_emp.2⟩
+        have hval_f' : forks.all (ForkWitness.valid (b.insert m) (w.insert q)) = true := by
+          rw [List.all_eq_true] at hval_f ⊢
+          intro fw hfw
+          have hv := hval_f fw hfw
+          have hnh : fw.hits q = false := by
+            have := huse_f fw hfw
+            cases hh : fw.hits q <;> simp_all
+          simp only [ForkWitness.hits, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at hnh
+          simp only [ForkWitness.valid, isEmptyCell, Bool.and_eq_true, Bool.not_eq_true'] at hv ⊢
+          obtain ⟨⟨⟨⟨⟨⟨hbu, hwu⟩, hv12⟩, huv1⟩, huv2⟩, hr1⟩, hr2⟩ := hv
+          exact ⟨⟨⟨⟨⟨⟨hbu, by rw [StoneSet.insert_ne w (Ne.symm hnh.1.1.1.1)]; exact hwu⟩,
+                    hv12⟩, huv1⟩, huv2⟩,
+                  isReadyFourAt_preserved_not_mem hr1 hnh.1.2⟩,
+                  isReadyFourAt_preserved_not_mem hr2 hnh.2⟩
+        refine ⟨⟨⟨⟨⟨⟨⟨ht, hasPureFour_insert_false_of_safe_white hno4 hsafe⟩, hm_emp'⟩,
+                   hasPureFour_insert_false_of_safe_white hno4' hsafe_bm⟩,
+                  hasPureThree_insert_false_of_safe_white hno3' hsafe_bm⟩,
+                 hne_f⟩, hval_f'⟩, ?_⟩
+        rw [List.all_eq_true] at hall_d ⊢
+        intro d hd_mem
+        by_cases hempd : isEmptyCell (b.insert m) (w.insert q) d = true
+        · simp only [hempd, ↓reduceIte]
+          simp only [isEmptyCell, Bool.and_eq_true, Bool.not_eq_true'] at hempd
+          obtain ⟨hbd', hwd'⟩ := hempd
+          have hdq : d ≠ q := by
+            intro heq; subst heq; simp [StoneSet.insert_self] at hwd'
+          have hwd : w d = false := by rwa [StoneSet.insert_ne w hdq] at hwd'
+          have horig := hall_d d hd_mem
+          have hemp0 : isEmptyCell (b.insert m) w d = true := by simp [isEmptyCell, hbd', hwd]
+          simp only [hemp0, ↓reduceIte] at horig
+          exact horig
+        · simp [hempd]
     · simp [hw5] at hchk
   | .atk m c, b, w, t, rem, q, hdisj, hemp, huse, hsafe, hchk => by
     simp only [isEmptyCell, Bool.and_eq_true, Bool.not_eq_true'] at hemp
@@ -763,6 +866,79 @@ theorem checkWinCert_sound : (cert : WinCert) →
       | 1 => omega
       | rem' + 2 =>
         exact blackWinsWithin_of_ad4 hdisj hw5 hno4 hne hr1 hr2
+    · simp [hw5] at hchk
+  | .at10 m forks, b, w, t, rem, hdisj, hchk => by
+    unfold checkWinCert at hchk
+    cases hw5 : hasFive w
+    · rw [hw5] at hchk; simp only [Bool.false_eq_true, ↓reduceIte] at hchk
+      match rem with
+      | 0 => simp at hchk
+      | 1 => simp at hchk
+      | 2 => simp at hchk
+      | 3 => simp at hchk
+      | 4 => simp at hchk
+      | rem' + 5 =>
+        simp only [Bool.and_eq_true, Bool.not_eq_true'] at hchk
+        obtain ⟨⟨⟨⟨⟨⟨⟨rfl, _⟩, hm_emp⟩, hno4'⟩, hno3'⟩, _⟩, hval_f⟩, hall_d⟩ := hchk
+        simp only [isEmptyCell, Bool.and_eq_true, Bool.not_eq_true'] at hm_emp
+        have hdisj_bm : DisjointStones (b.insert m) w := disjoint_insert_black hdisj hm_emp.2
+        refine BlackWinsWithin.blackMove hw5 m hm_emp.1 hm_emp.2 ?_
+        refine BlackWinsWithin.whiteAll hw5 ?_
+        intro d hbd' hwd
+        have hd_chk := List.all_eq_true.mp hall_d d (List.mem_finRange d)
+        have hemp_d : isEmptyCell (b.insert m) w d = true := by simp [isEmptyCell, hbd', hwd]
+        simp only [hemp_d, ↓reduceIte, List.any_eq_true, Bool.not_eq_true'] at hd_chk
+        obtain ⟨fw, hfw_mem, hfw_nh⟩ := hd_chk
+        have hfw_val := List.all_eq_true.mp hval_f fw hfw_mem
+        simp only [ForkWitness.hits, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at hfw_nh
+        simp only [ForkWitness.valid, isEmptyCell, Bool.and_eq_true, Bool.not_eq_true',
+          bne_iff_ne] at hfw_val
+        obtain ⟨⟨⟨⟨⟨⟨hbu, hwu⟩, hv12⟩, _⟩, _⟩, hr1⟩, hr2⟩ := hfw_val
+        have hno5' : hasFive (w.insert d) = false :=
+          hasFive_insert_false_of_no_pure_four hdisj_bm hw5 hno4' hbd'
+        have hw_du : (w.insert d) fw.u = false := by
+          rw [StoneSet.insert_ne w (Ne.symm hfw_nh.1.1.1.1)]; exact hwu
+        refine BlackWinsWithin.blackMove hno5' fw.u hbu hw_du ?_
+        -- 证明白方落子 `d` 后在 `((b.insert m).insert fw.u, w.insert d)` 中无纯四线（因原无纯四亦无纯三！）
+        have hno4_after : hasPureFour (w.insert d) ((b.insert m).insert fw.u) = false := by
+          cases h4 : hasPureFour (w.insert d) ((b.insert m).insert fw.u)
+          · rfl
+          · exfalso
+            simp only [hasPureFour, List.any_eq_true, isPureFour, Bool.and_eq_true, beq_iff_eq] at h4
+            obtain ⟨l, hl, ⟨hc4, hb0⟩⟩ := h4
+            have hb0_old := countOn_insert_zero_imp hb0
+            by_cases hmd : l.mem d = true
+            · have hle := Line5.countOn_insert_le_all hl (s := w) d
+              have hne4 : l.countOn w ≠ 4 := by
+                intro heq4
+                have hp4 : hasPureFour w (b.insert m) = true := by
+                  simp only [hasPureFour, List.any_eq_true, isPureFour, Bool.and_eq_true, beq_iff_eq]
+                  exact ⟨l, hl, ⟨heq4, hb0_old⟩⟩
+                simp [hno4'] at hp4
+              have hne5 : l.countOn w ≠ 5 := by
+                intro heq5
+                have h5w : hasFive w = true :=
+                  (hasFive_iff_exists w).mpr ⟨l, hl, (Line5.countOn_eq_five_iff w l).mp heq5⟩
+                simp [hw5] at h5w
+              have hle5 : l.countOn w ≤ 5 := by
+                simp only [Line5.countOn]
+                cases w l.c0 <;> cases w l.c1 <;> cases w l.c2 <;> cases w l.c3 <;> cases w l.c4 <;> simp
+              have heq3 : l.countOn w = 3 := by omega
+              have hp3 : hasPureThree w (b.insert m) = true := by
+                simp only [hasPureThree, List.any_eq_true, isPureThree, Bool.and_eq_true, beq_iff_eq]
+                exact ⟨l, hl, ⟨heq3, hb0_old⟩⟩
+              simp [hno3'] at hp3
+            · have hmdf : l.mem d = false := by cases hm : l.mem d <;> simp_all
+              rw [Line5.countOn_insert_not_mem w l d hmdf] at hc4
+              have hp4 : hasPureFour w (b.insert m) = true := by
+                simp only [hasPureFour, List.any_eq_true, isPureFour, Bool.and_eq_true, beq_iff_eq]
+                exact ⟨l, hl, ⟨hc4, hb0_old⟩⟩
+              simp [hno4'] at hp4
+        exact blackWinsWithin_of_ad4
+          (disjoint_insert_black (disjoint_insert_white hdisj_bm hbd') hw_du)
+          hno5' hno4_after hv12
+          (isReadyFourAt_preserved_not_mem hr1 hfw_nh.1.2)
+          (isReadyFourAt_preserved_not_mem hr2 hfw_nh.2)
     · simp [hw5] at hchk
   | .atk m c, b, w, t, rem, hdisj, hchk => by
     unfold checkWinCert at hchk

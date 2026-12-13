@@ -1,77 +1,54 @@
-# 15×15 无禁手自由五子棋（Freestyle Gomoku）双边精确手数界：Lean 4 形式化健全性验证与确定性必胜/必不败引擎
+# gomoku15-exact-bounds
 
-> **[English README](./README.md)** · **[V295 空棋盘 33 手上界报告](./docs/V295_EMPTY_BOARD_W33_REPORT.md)** · **[V297 双边突破报告](./docs/V297_BILATERAL_PROOF_REPORT.md)**
+[English README](./README.md) · [V295 上界报告](./docs/V295_EMPTY_BOARD_W33_REPORT.md) · [V297 双边报告](./docs/V297_BILATERAL_PROOF_REPORT.md) · [密码学时间戳证明](./timestamps/VERIFY_TIMESTAMP.md)
 
-本项目整理并公开发布关于 **15×15 无禁手自由五子棋（Freestyle Gomoku）**（黑先交替落子、五连及长连即胜、无禁手/无提子/无交换、总手数 ply 自空棋盘起计）的双边严格数学界计算机辅助证明、**开源界首个 15×15 五子棋 Lean 4 零 `sorry` 形式化健全性验证框架**，以及直接由审计策略构建的 **100% 确定性（零神经网络、零随机性）对弈程序**。
-
----
-
-## 一、核心数学成果与学术界历史纪录对比
-
-记 $T^*$ 为空棋盘双方最优应对下黑方最坏保证必胜总手数（ply），$T^*(H8)$ 为黑 1 落天元 `H8` 条件下的对应最坏保证必胜总手数；记 $W_T(S) = \mathrm{FALSE}$ 表示在局面 $S$ 下黑方不可能在总手数 $\le T$ 内强制取胜（即白方在 $T$ 手内严格必不败）。
-
-| 核心定理 / 成果 | 严格数学结论 | 与学术文献历史纪录对比 | 独立零信任审计与双引擎复核规模 |
-| :--- | :--- | :--- | :--- |
-| **全球空棋盘严格上界 (`V295`)** | **$T^* \le 33$ 手**（黑 1 天元 `H8`，面对全盘 224 格任意白 2 无条件 $\le 33$ 手必胜） | 将 L. V. Allis (1993/1994) *Victoria* 弱解中 35-ply 参考解严格收紧为显式可逐节点审计的**全球最坏 $\le 33$ 手上界 (`-2 ply`)** | 全盘 **35 / 35** 个 $D_4$ 轨（**224 / 224** 格）、`63,023` 树、`26,539,508` 节点零信任总审计 `PASS`；不可变 `V155` `308/308` 零分歧 |
-| **34/35 轨紧致上界 (`V296`)** | **34 / 35 轨（220 / 224 格）**严格 **$\le 31$ 手**（直止 `H7` 全闭 `222/222`，斜止浦月 `H8-G7-I8` 已闭 `221/222` 仅余 `W4=J8`） | 将全球 31 手上界前沿压缩至单一第四手瓶颈 (`W4=J8`) | `84,960` 树（`920.24 MB`，`27,578,529` 节点）零信任审计 `PASS`；`V155` `328/328` 零分歧 |
-| **全球空棋盘无条件下界 (`V290`)** | **$T^* \ge 23$ 手**（全盘任意首着 $B_1$ 均满足 $W_{21}=\mathrm{FALSE}$，白方 21 手必不败） | 公开文献中首个 15×15 自由五子棋空棋盘无条件最短必胜手数严格下界 | `225/225` 黑 1、`50,175/50,175` 三手根零递归审计 `PASS` |
-| **天元首着无条件下界 (`V297` 定理 C)** | **$T^*(H8) \ge 25$ 手**（`B1=H8, W2=H7` 面对全盘 `223/223` 黑 3 严格 $W_{23}=\mathrm{FALSE}$，白方 23 手必不败） | 较 `V290` 将天元开局无条件严格下界再进 `+2 ply`（`23 → 25`） | `118/118` 镜像轨（`223/223` 黑 3）、`3,147` 条唯一 `FALSE` 事实、`1,009,462,000` 状态；Lean 4 原生核验 `3,413` 节点、`V155` `16/16` 零分歧 |
-| **浦月主力五手双下界 (`V297` 定理 A & B)** | `P5_I7 = (H8, G7, I8, J8, I7)` 面对 `W6=G9` 全盘 `219/219` 黑 7 严格满足 **$W_{29}=\mathrm{FALSE}$ ($\ge 31$ 手)** 及 **$W_{31}=\mathrm{FALSE}$ ($\ge 33$ 手)** | 从数学上彻底证伪浦月主力五手 `B5=I7 -> W6=G9` 在 31 手内存在任何黑方必胜解（白方在该五手下严格 31 手必不败！） | `W31` 采纳 `6,062` 条唯一 `FALSE` 事实、`1,169,745,369` 状态；Lean 4 原生核验 `6,521` 节点、`V155` `16/16`；全系列累计 **`376/376` 零分歧** |
-
-### 严谨边界声明（关于“全局白方 31 手必不败”）
-
-- **当前已严格证明的区间**：空棋盘任意首着 $23 \le T^* \le 33$；天元首着 **$25 \le T^*(H8) \le 33$**；浦月主力五手 `H8-G7-I8-J8-I7`（`W6=G9`）下白方严格 **31 手必不败（$\ge 33$ 手）**。
-- **尚未全球证明的开放问题**：空棋盘任意开局下的**全局“白方 31 手必不败”（即全局 $W_{31}=\mathrm{FALSE} \iff T^* \ge 33$）目前仍属开放前沿**（例如浦月 `B5=H9`、其他斜止 `B3` 与非天元黑 1 尚未完成全局 $W_{31}$ 闭合）。
-- 因此，本项目的白方确定性程序严格区分：
-  - **`PROVEN_WHITE_H8_W23`**（天元开局严格已证 23 手必不败）与 **`PROVEN_WHITE_P5_I7_W31`**（浦月主力五手严格已证 31 手必不败）；
-  - **`LIVE_VERIFIED_W31_SAFE`**（对局中由精确 `V292` 实时证伪 31 手黑胜的安全白着）；
-  - **`DETERMINISTIC_FRONTIER_W31`**（尚未全局闭合前沿上的确定性防反策略），**绝不将未证明的全局 31 手防守伪装成已证明定理**。
+**15×15 无禁手自由五子棋（Freestyle Gomoku）**（黑先交替落子、首次连成 $\ge 5$ 子即胜、无禁手、手数自空棋盘起计）的双边精确手数界计算机辅助证明、Lean 4 零 `sorry` 健全性形式化库与确定性对弈引擎。
 
 ---
 
-## 二、Lean 4 形式化证明与三层透明 TCB（可信计算基）
+## 核心已证界限
 
-整个 [`lean4/`](./lean4/) 项目基于 **Lean `v4.36.0`** 从零编写，**零 Mathlib 外部依赖、零 `sorry`、零 `native_decide`、零自定义公理**：
+记 $T^*$ 为空棋盘双方最优应对下黑方最坏保证胜手，$T^*(\mathrm{H8})$ 为黑 1 天元 `H8` 下的最坏保证胜手，$T(S)$ 为固定局面 $S$ 下的最坏保证胜手；$W_T(S)=\mathrm{FALSE}$ 表示黑方无法在总手数 $\le T$ 内从 $S$ 强制取胜。
 
-1. **Tier 1 — 纯 Lean 4 内核验证 + `leanchecker-paranoid` 偏执级第三方内核复核**：
-   - `Gomoku/Board.lean`：15×15 棋盘与 572 条五连线完备建模与互异性证明（`allLines5List_length = 572`）；
-   - `Gomoku/Symmetry.lean`：$D_4$ 8 重对称群双射性、天元 `H8` 不动点、全部 572 线对称不变性（`hasFive_actSet_iff`）、以及全盘 **224 格合法白 2 精确分解为 35 个标准轨道**（`orbits35_cover_all_224_w2`）；
-   - `Gomoku/Game.lean`：期限博弈归纳语义、期限单调性、$D_4$ 对称等价性（`blackWinsWithin_d4_iff`）、35 轨归约空棋盘全球定理（`empty_board_win_of_orbits35`）、严格无虚招规则下的黑子单调性与 **定理 M9 黑子超集反证剪枝定理**（`theorem_M9_superset_refute`）；
-   - `Gomoku/Verifier.lean`：**定理 M18-Exact 精确按线推进免疫区不变性引理**（`checkWinCert_immune_white`）、**黑方必胜证明树健全性定理**（`checkWinCert_sound`，覆盖 `A5/A1/AD4/A/F1/F2/F3-M18/WAll`）与 **白方必不败反证树健全性定理**（`checkDefCert_sound`，覆盖 `zero/whiteWin/wMove/bAll/m9Superset`）；
-   - `Gomoku/Witnesses.lean`：直接使用纯内核 `decide`（零 `Lean.ofReduceBool`）对真实 15×15 `Direct_H7_G7_W31` 5-ply / 7-ply 杀棋证书与定理 M9 31-ply 反证证人完成内核级定理证明；`#print axioms` 审计仅依赖标准公理 `[propext, Classical.choice, Quot.sound]`。
-2. **Tier 2 — 由已证健全性 Lean 4 源码直接编译的原生验证器 (`gomoku_lean_checker`)**：
-   - 核验全部 `35/35` $D_4$ 轨道策略书（`224/224` 格，`34/35` 轨 $\le 31$ 手，`2,847` 个 `B_BRANCH`）；
-   - 直接调用经 Lean 4 形式化证明健全性的 `Gomoku.checkWinCert` 复核 `60/60` 份真实 `V296` 15×15 必胜证书（涵盖 `F2` 与 `F3/M18-Exact` 节点）；
-   - 核验全部 3 份 `V297` 完整下界证明树（共 `11,155` 个显式/M9 超集节点，校验全盘 225 空位覆盖、118 镜像轨覆盖、无重叠、手数守恒与 M9 包含性）。
-3. **Tier 3 — 单一源码确定性 C++17 精确求解器 + 不可变 `V155` 双引擎复核**：
-   - 底层精确求解器源码完整开源，全系列 `V288–V297` 与不可变原版基线 `V155` 累计 `376 / 376` 零分歧。
+| 研究目标 | 严格界限 | 证明规模与覆盖 | 审计与交叉核验 | 证书记录 |
+| :--- | :--- | :--- | :--- | :--- |
+| 空棋盘全局上界 | $T^* \le 33$ | `35/35` $D_4$ 轨（`224/224` 白 2），`63,023` 树，`26,539,508` 节点 | 零信任全树审计 `PASS`；`V155` `308/308` 一致 | [`v295_full35_w33_total_audit.json`](./audits/v295_full35_w33_total_audit.json) |
+| 空棋盘 31 手前沿 | `34/35` 轨 $\le 31$ | `220/224` 白 2（`98.21%`），直止 `222/222`，浦月 `221/222`（仅余 `W4=J8`），`84,960` 树，`27,578,529` 节点 | 零信任阶段审计 `PASS`；`V155` `328/328` 一致 | [`v296_stage_w31_total_audit.json`](./audits/v296_stage_w31_total_audit.json) |
+| 空棋盘全局下界 | $T^* \ge 23$ | `225/225` 黑 1，`50,175/50,175` 三手根（$W_{21}=\mathrm{FALSE}$） | 零递归全盘审计 `PASS`（`V290`） | [`V297_BILATERAL_PROOF_REPORT.md`](./docs/V297_BILATERAL_PROOF_REPORT.md) |
+| 天元开局 $B_1=\mathrm{H8}$ | $T^*(\mathrm{H8}) \ge 25$ | `118/118` 镜像轨（`223/223` 黑 3，`W2=H7`），`3,147` 事实，`1,009,462,000` 状态 | 零信任审计；`V155` `16/16`；Lean 结构/M9 核验 `3,413` 节点 | [`v297_h8_w23_audit.json`](./audits/v297_h8_w23_audit.json) |
+| 浦月 `P5_I7` + `W6=G9` ($W_{29}$) | $T(S) \ge 31$ | `219/219` 黑 7，`1,096` 事实，`271,767,707` 状态 | 零信任审计；`V155` `16/16`；Lean 结构/M9 核验 `1,221` 节点 | [`v297_p5_puyue_i7_w29_audit.json`](./audits/v297_p5_puyue_i7_w29_audit.json) |
+| 浦月 `P5_I7` + `W6=G9` ($W_{31}$) | $T(S) \ge 33$ | `219/219` 黑 7，`6,062` 事实，`1,169,745,369` 状态（`1259.2s`） | 零信任审计；`V155` `16/16`；Lean 结构/M9 核验 `6,521` 节点 | [`v297_p5_puyue_i7_w31_audit.json`](./audits/v297_p5_puyue_i7_w31_audit.json) |
+
+- **当前无条件严格区间**：全盘 $23 \le T^* \le 33$，天元 $25 \le T^*(\mathrm{H8}) \le 33$；不可变 `V155` 累计交叉复核 `376 / 376` 零分歧。
+- **逻辑边界说明**：全局 $T^* \le 33$（由斜止 `B3=I7` 路线给出）与固定分支 $S=(\mathrm{H8,G7,I8,J8,I7,G9})$ 的 $T(S) \ge 33$ 不能直接推出 $T(S)=33$；确定 $T(S)$ 精确值需单独为 $S$ 构造上界树。空棋盘全局白方 31 手不败（$T^* \ge 33$）仍为开放问题。
 
 ---
 
-## 三、快速复现与启动确定性对弈程序
+## 可信计算基（TCB）与验证边界
+
+[`lean4/`](./lean4) 基于 **Lean `v4.36.0`** 构建，零外部依赖、零 `sorry`、零 `native_decide`，通过 `leanchecker-paranoid`，全部定理仅依赖 `[propext, Classical.choice, Quot.sound]`：
+
+- **内核形式化定理**：572 条五连线（`Board.lean`）、$D_4$ 群与 35 轨 224 格分解（`Symmetry.lean`）、期限博弈与无虚招 **定理 M9**（`Game.lean`）、**定理 M18-Exact** 与 **定理 T10 (`AT10`)** 完备 `WinCert`/`DefCert` 健全性（`Verifier.lean`）、真实 15×15 `decide` 证人（`Witnesses.lean`）。
+- **原生验证器（`gomoku_lean_checker`）显式边界**：
+
+| 命令（`lean4/Main.lean`） | 实际验证内容 | 明确边界（未覆盖部分） |
+| :--- | :--- | :--- |
+| `verify-orbits` | 35/35 $D_4$ 轨覆盖（`224/224` 格）、声明手数、2,847 个 `B_BRANCH` 结构合法性 | Git 仓库不含 ~1.1 GB 全量底层叶树（完整归档请用 `verify-win-list` 校验） |
+| `verify-win-certs` / `verify-win-list` | 调用已证健全的 `Gomoku.checkWinCert` 校验全部 8 类节点（`A5/A1/AD4/AT10/A/F1/F2/F3`）；内置 `500/500` 份 `Direct_H7_G7_W31` 证书（`max_total_ply=31`，`30.5s`）；本地实测 `2,000/2,000` 份（`147,552` 树节点，`143.1s`） | 尚未对全量 `63,023` + `84,960` 份外部归档执行完整批跑 |
+| `verify-def-certs` | 调用已证健全的 `Gomoku.checkDefCert` 校验显式反证树（内置 `6/6` 涵盖全部 6 类构造子含全盘 221 格 `bAll` + `m9Superset`） | 样本级显式 `DefCert` |
+| `verify-v297` | 全部 3 份 `V297` 树结构（`11,155` 节点）、无重叠、手数守恒、全空位/镜像轨覆盖与 M9 超集包含关系 | `LEAF_FALSE` 博弈真值未由 `checkDefCert` 重算，依赖单源码 `V292` + `V155` 双引擎复核 |
+
+---
+
+## 复现与运行
 
 ```bash
-# 1. 一键复现全部 Lean 4 内核构建、公理审计、paranoid 复核及 5 大数据集原生校验
-python tests/verify_lean4.py
-
-# 2. 一键编译三大纯净 C++17 确定性精确求解器到 engine/bin/
-python engine/build_engines.py
-
-# 3. 运行全 35 轨黑 33 必胜 + 白方已证 23/31 手必不败自动化压测套件
-python tests/run_all_tests.py
-
-# 4. 启动本地 Web 可视化对弈棋盘（默认 http://127.0.0.1:8765/）
-python app/play_gomoku.py --web --port 8765
-
-# 5. 或在命令行终端直接挑战：
-python app/play_gomoku.py --cli --mode black33        # 挑战黑方 33 手确定性必胜
-python app/play_gomoku.py --cli --mode white_p5_w31   # 挑战浦月主力五手白方 31 手严格必不败
-python app/play_gomoku.py --cli --mode white_h8_w23   # 挑战天元开局白方 23 手严格必不败
+python tests/verify_lean4.py                      # Lean 4 编译 + 公理审计 + paranoid + 6 大数据集校验
+python engine/build_engines.py                    # 编译 3 个纯 C++17 确定性求解器到 engine/bin/
+python tests/run_all_tests.py                     # 41 局全 35 轨黑 33 必胜 + 白方已证 23/31 手压测
+python app/play_gomoku.py --web --port 8765       # 启动本地 Web 棋盘 UI (http://127.0.0.1:8765/)
+python app/play_gomoku.py --cli --mode black33    # 终端对弈: black33 | white_p5_w31 | white_h8_w23 | white_w31
 ```
 
-### 自动化压测实测记录（`tests/run_all_tests.py`）
-
-- **TEST 1（`Black33DeterministicEngine` 全盘 35 个 $D_4$ 标准轨 + 6 个旋转/翻转白 2）**：`41 / 41` 局 100% 黑方连五必胜，最坏胜局 `23 <= 33` 手，双跑确定性逐手 `EXACT_MATCH`（耗时 `21.96s`）；
-- **TEST 2（`WhiteDefenseEngine` `proven_h8_w23` `V297` 定理 C）**：`8 / 8` 路强黑 3（`G7, G8, G9, I9, I7, H9, F8, A3`）严格守至 23 手零败局；
-- **TEST 3（`WhiteDefenseEngine` `proven_p5_i7_w31` `V297` 定理 B）**：`6 / 6` 路浦月主力强攻（含 `B7=H9 -> W8=H10 -> B9=F8`、`F7, G8, J9, F8, A1`）严格守至 31 手零败局；
-- **TEST 4（`Black33` vs `WhiteFrontier31` 实战对抗）**：黑方于第 23 手确定性连五胜（严格 $\le 33$ 手）。
+- **黑方引擎**：全盘 35 轨策略书（`11.1 KB`）+ 确定性 C++17 VCT 求解器，保证 $\le 33$ 手必胜（`34/35` 轨 $\le 31$ 手）。
+- **白方引擎**：每步显式标明证明状态——`PROVEN_WHITE_H8_W23`（已证 23 手不败）、`PROVEN_WHITE_P5_I7_W31`（已证 31 手不败）、`LIVE_VERIFIED_W31_SAFE`（实时 `V292` 确证安全）或 `DETERMINISTIC_FRONTIER_W31`（未闭合前沿确定性防反）。

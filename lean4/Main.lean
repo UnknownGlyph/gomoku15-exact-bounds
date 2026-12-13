@@ -113,6 +113,17 @@ partial def jsonToWinCert (b w : StoneSet) (j : Json) : Except String WinCert :=
         | _, _ => throw s!"AD4 lines {n1},{n2} do not each have unique empty"
       else throw s!"Bad line id {n2}"
     else throw s!"Bad line id {n1}"
+  | "AT10" =>
+    let m ← parseSq (← (← j.getObjVal? "m").getStr?)
+    let arr ← (← j.getObjVal? "ls").getArr?
+    let mut lids : List (Fin 572) := []
+    for item in arr do
+      let n ← item.getNat?
+      if h : n < 572 then lids := ⟨n, h⟩ :: lids
+      else throw s!"Bad AT10 line id {n}"
+    let b' := b.insert m
+    let fws := buildForkWitnesses b' w lids.reverse
+    pure (.at10 m fws)
   | "A" =>
     let m ← parseSq (← (← j.getObjVal? "m").getStr?)
     let cj ← j.getObjVal? "c"
@@ -240,7 +251,102 @@ def cmdVerifyWinCerts (path : String) : IO UInt32 := do
     | .ok msg => IO.println msg; return 0
     | .error e => IO.eprintln s!"LEAN4_WIN_CERTS_FAIL: {e}"; return 1
 
-/-- 递归审计 `V297` 下界反证树（核验全部节点棋盘合法性、手数守恒、全盘空位覆盖与定理 M9 超集包含性）。 -/
+/-- 命令 2b：从文件路径清单流式读取任意数量的真实独立 JSON 证书并逐份调用已证健全的 `Gomoku.checkWinCert` 复核！ -/
+def cmdVerifyWinList (listPath : String) : IO UInt32 := do
+  let content ← IO.FS.readFile listPath
+  let paths := (content.splitOn "\n").map (fun (s : String) => s.replace "\r" "") |>.filter (fun (s : String) => s != "")
+  let mut passed := 0
+  let mut totalNodes := 0
+  let mut maxTotalPly := 0
+  for p in paths do
+    let txt ← IO.FS.readFile p
+    match Json.parse txt with
+    | .error e => IO.eprintln s!"LEAN4_WIN_LIST_FAIL: JSON parse error in {p}: {e}"; return 1
+    | .ok cj =>
+      let res : Except String (Nat × Nat) := do
+        let bs ← parseCoordArray (← cj.getObjVal? "bset")
+        let ws ← parseCoordArray (← cj.getObjVal? "wset")
+        checkDisjointLists bs ws
+        let turn ← (← cj.getObjVal? "turn").getNat?
+        let winPly ← (← cj.getObjVal? "win_ply").getNat?
+        let tNodes := match (cj.getObjVal? "tree_nodes" >>= Json.getNat?) with
+          | .ok n => n
+          | .error _ => 1
+        let totalPly := bs.length + ws.length + winPly
+        let bSet := mkStoneSet bs
+        let wSet := mkStoneSet ws
+        let cert ← jsonToWinCert bSet wSet (← cj.getObjVal? "tree")
+        if !(checkWinCert bSet wSet (turn == 1) winPly cert) then
+          throw s!"checkWinCert returned false (win_ply={winPly}, total_ply={totalPly})"
+        pure (totalPly, tNodes)
+      match res with
+      | .error e => IO.eprintln s!"LEAN4_WIN_LIST_FAIL on {p}: {e}"; return 1
+      | .ok (tp, tn) =>
+        passed := passed + 1
+        totalNodes := totalNodes + tn
+        if tp > maxTotalPly then maxTotalPly := tp
+  IO.println s!"LEAN4_WIN_LIST_PASS | verified={passed}/{paths.length} | tree_nodes={totalNodes} | sound_checker=Gomoku.checkWinCert | max_total_ply={maxTotalPly}"
+  return 0
+
+/-- 将显式 `DefCert` JSON 解析为形式化类型 `Gomoku.DefCert`，供已证健全的 `checkDefCert` 核验。 -/
+partial def jsonToDefCert (j : Json) : Except String DefCert := do
+  let t ← (← j.getObjVal? "t").getStr?
+  match t with
+  | "zero" => pure .zero
+  | "whiteAlreadyFive" =>
+    let n ← (← j.getObjVal? "l").getNat?
+    if h : n < 572 then pure (.whiteAlreadyFive ⟨n, h⟩) else throw s!"Bad line id {n}"
+  | "whiteWin" =>
+    let d ← parseSq (← (← j.getObjVal? "d").getStr?)
+    let n ← (← j.getObjVal? "l").getNat?
+    if h : n < 572 then pure (.whiteWin d ⟨n, h⟩) else throw s!"Bad line id {n}"
+  | "wMove" =>
+    let d ← parseSq (← (← j.getObjVal? "d").getStr?)
+    let c ← jsonToDefCert (← j.getObjVal? "c")
+    pure (.wMove d c)
+  | "bAll" =>
+    let chObj ← (← j.getObjVal? "ch").getObj?
+    let mut ch : List (Coord × DefCert) := []
+    for (k, v) in chObj.toList do
+      let m ← parseSq k
+      let c ← jsonToDefCert v
+      ch := (m, c) :: ch
+    pure (.bAll ch)
+  | "m9Superset" =>
+    let extra ← parseCoordArray (← j.getObjVal? "extra_b")
+    let c ← jsonToDefCert (← j.getObjVal? "c")
+    pure (.m9Superset extra c)
+  | other => throw s!"Unknown DefCert node type: {other}"
+
+/-- 命令 2c：使用经 Lean 4 形式化证明健全性的 `Gomoku.checkDefCert` 复核显式白方必不败反证证书集！ -/
+def cmdVerifyDefCerts (path : String) : IO UInt32 := do
+  let txt ← IO.FS.readFile path
+  match Json.parse txt with
+  | .error e => IO.eprintln s!"JSON parse error: {e}"; return 1
+  | .ok j =>
+    let run : Except String String := do
+      let arr ← j.getArr?
+      let mut passed := 0
+      for item in arr do
+        let name ← (← item.getObjVal? "name").getStr?
+        let bs ← parseCoordArray (← item.getObjVal? "bset")
+        let ws ← parseCoordArray (← item.getObjVal? "wset")
+        checkDisjointLists bs ws
+        let turn ← (← item.getObjVal? "turn").getNat?
+        let rem ← (← item.getObjVal? "rem_ply").getNat?
+        let bSet := mkStoneSet bs
+        let wSet := mkStoneSet ws
+        let cert ← jsonToDefCert (← item.getObjVal? "cert")
+        if !(checkDefCert bSet wSet (turn == 1) rem cert) then
+          throw s!"checkDefCert FAILED on {name}"
+        passed := passed + 1
+      pure s!"LEAN4_DEF_CERTS_PASS | verified={passed}/{arr.size} | sound_checker=Gomoku.checkDefCert"
+    match run with
+    | .ok msg => IO.println msg; return 0
+    | .error e => IO.eprintln s!"LEAN4_DEF_CERTS_FAIL: {e}"; return 1
+
+/-- 递归审计 `V297` 下界反证树（结构、棋盘合法性、手数守恒、全盘空位覆盖与 M9 超集包含性；
+    注意：LEAF_FALSE 叶子博弈真值由外部 V292 + V155 双引擎复核承担，本函数明确区分信任边界）。 -/
 structure V297Stats where
   nodes : Nat := 0
   leaves : Nat := 0
@@ -372,7 +478,7 @@ def cmdVerifyV297 (path : String) : IO UInt32 := do
         let rootW ← parseCoordArray (← j.getObjVal? "root_w")
         checkDisjointLists rootB rootW
         let st ← auditV297Node treeJ rootB rootW 1 deadline {}
-        pure s!"LEAN4_V297_PASS | target_ply={deadline} | nodes={st.nodes} | leaves={st.leaves} | w_branches={st.wBranches} | full_b_m9={st.fullBM9} | m9_supersets={st.m9Supersets} | f2={st.f2Nodes} | max_depth={st.maxDepth}"
+        pure s!"LEAN4_V297_STRUCTURE_AND_M9_PASS | target_ply={deadline} | nodes={st.nodes} | external_v292_leaves={st.leaves} | w_branches={st.wBranches} | full_b_m9={st.fullBM9} | m9_supersets={st.m9Supersets} | f2={st.f2Nodes} | max_depth={st.maxDepth}"
       else if let Except.ok orbObj := (j.getObjVal? "orbit_proofs" >>= Json.getObj?) then
         -- 格式 B：`h8_w23`（天元 B1=H8, W2=H7，全盘 118 镜像轨道 = 223 合法黑3）
         let h8 ← parseSq "H8"
@@ -414,7 +520,7 @@ def cmdVerifyV297 (path : String) : IO UInt32 := do
             if !covered[mq.val]! then
               throw s!"H8_W23 uncovered black 3rd move: {sqName q} (mirror {sqName mq})"
             covCells := covCells + 1
-        pure s!"LEAN4_V297_H8_PASS | target_ply={deadline} | covered_b3_cells={covCells}/223 | nodes={st.nodes} | leaves={st.leaves} | w_branches={st.wBranches} | full_b_m9={st.fullBM9} | m9_supersets={st.m9Supersets} | max_depth={st.maxDepth}"
+        pure s!"LEAN4_V297_H8_STRUCTURE_AND_M9_PASS | target_ply={deadline} | covered_b3_cells={covCells}/223 | nodes={st.nodes} | external_v292_leaves={st.leaves} | w_branches={st.wBranches} | full_b_m9={st.fullBM9} | m9_supersets={st.m9Supersets} | max_depth={st.maxDepth}"
       else
         throw "Unsupported V297 JSON format"
     match run with
@@ -425,10 +531,14 @@ def main (args : List String) : IO UInt32 := do
   match args with
   | ["verify-orbits", p] => cmdVerifyOrbits p
   | ["verify-win-certs", p] => cmdVerifyWinCerts p
+  | ["verify-win-list", p] => cmdVerifyWinList p
+  | ["verify-def-certs", p] => cmdVerifyDefCerts p
   | ["verify-v297", p] => cmdVerifyV297 p
   | _ =>
     IO.println "Usage:"
-    IO.println "  gomoku_lean_checker verify-orbits <black33_book.json>"
-    IO.println "  gomoku_lean_checker verify-win-certs <sample_v296_win_certs.json>"
-    IO.println "  gomoku_lean_checker verify-v297 <v297_proof.json>"
+    IO.println "  gomoku_lean_checker verify-orbits <black33_book.json>       # Verify 35 D4 orbit skeleton (structure only)"
+    IO.println "  gomoku_lean_checker verify-win-certs <certs_bundle.json>     # Verify explicit WinCerts via Gomoku.checkWinCert"
+    IO.println "  gomoku_lean_checker verify-win-list <file_paths.txt>         # Stream-verify arbitrary directory of V294/V295/V296 JSON certs via Gomoku.checkWinCert"
+    IO.println "  gomoku_lean_checker verify-def-certs <def_certs.json>        # Verify explicit DefCerts via Gomoku.checkDefCert"
+    IO.println "  gomoku_lean_checker verify-v297 <v297_proof.json>            # Verify V297 tree structure, coverage & M9 inclusion (leaves external V292/V155)"
     return 0

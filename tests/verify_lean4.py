@@ -72,12 +72,13 @@ def main():
     run(["lake", "env", "leanchecker-paranoid", "Gomoku"], cwd=LEAN_DIR)
     print("  PARANOID KERNEL CHECK PASS.")
 
-    print("\n[4/4] Running native Lean 4 checker on all 5 real proof datasets ...")
+    print("\n[4/4] Running native Lean 4 checker on all 6 proof datasets ...")
     ext = ".exe" if platform.system() == "Windows" else ""
     checker = os.path.join(LEAN_DIR, ".lake", "build", "bin", "gomoku_lean_checker" + ext)
     jobs = [
         ("verify-orbits", "black33_book.json.gz"),
         ("verify-win-certs", "sample_v296_win_certs.json.gz"),
+        ("verify-def-certs", "sample_def_certs.json.gz"),
         ("verify-v297", "v297_h8_w23_proof.json.gz"),
         ("verify-v297", "v297_p5_i7_w29_proof.json.gz"),
         ("verify-v297", "v297_p5_i7_w31_proof.json.gz"),
