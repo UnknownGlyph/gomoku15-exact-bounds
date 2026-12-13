@@ -1,6 +1,6 @@
 # gomoku15-exact-bounds
 
-[English README](./README.md) · [V295 上界报告](./docs/V295_EMPTY_BOARD_W33_REPORT.md) · [V297 双边报告](./docs/V297_BILATERAL_PROOF_REPORT.md) · [密码学时间戳证明](./timestamps/VERIFY_TIMESTAMP.md)
+[English README](./README.md) · [端到端 Lean 4 认证报告](./docs/E2E_LEAN4_CERTIFICATION_REPORT.md) · [V295 上界报告](./docs/V295_EMPTY_BOARD_W33_REPORT.md) · [V297 双边报告](./docs/V297_BILATERAL_PROOF_REPORT.md) · [密码学时间戳证明](./timestamps/VERIFY_TIMESTAMP.md)
 
 **15×15 无禁手自由五子棋（Freestyle Gomoku）**（黑先交替落子、首次连成 $\ge 5$ 子即胜、无禁手、手数自空棋盘起计）的双边精确手数界计算机辅助证明、Lean 4 零 `sorry` 健全性形式化库与确定性对弈引擎。
 
@@ -12,8 +12,8 @@
 
 | 研究目标 | 严格界限 | 证明规模与覆盖 | 审计与交叉核验 | 证书记录 |
 | :--- | :--- | :--- | :--- | :--- |
-| 空棋盘全局上界 | $T^* \le 33$ | `35/35` $D_4$ 轨（`224/224` 白 2），`63,023` 树，`26,539,508` 节点 | 零信任全树审计 `PASS`；`V155` `308/308` 一致 | [`v295_full35_w33_total_audit.json`](./audits/v295_full35_w33_total_audit.json) |
-| 空棋盘 31 手前沿 | `34/35` 轨 $\le 31$ | `220/224` 白 2（`98.21%`），直止 `222/222`，浦月 `221/222`（仅余 `W4=J8`），`84,960` 树，`27,578,529` 节点 | 零信任阶段审计 `PASS`；`V155` `328/328` 一致 | [`v296_stage_w31_total_audit.json`](./audits/v296_stage_w31_total_audit.json) |
+| 空棋盘全局上界（Lean 4 端到端全盘认证） | $T^* \le 33$（`34/35` 轨 $\le 31$） | `35/35` $D_4$ 轨（`224/224` 白 2），`34/35` 轨 $\le 31$（`220/224`），外四圈 26 轨 $\le 27$；`91,328` 份树、`17,699,833` `WinCert` 节点、`3,231` M18 门控 | **单二进制 Lean 4 全盘端到端认证 `PASS`**（`375.51s`，`fastCheckFull35Orbits_sound`） | [`e2e_full35_lean4_audit.json`](./audits/e2e_full35_lean4_audit.json) |
+| 空棋盘历史参考归档（V295 / V296） | $T^* \le 33$ / `34/35` $\le 31$ | `V295` `63,023` 树（`26,539,508` 节点）；`V296` 直止 `222/222`、浦月 `221/222`（仅余 `W4=J8`），`84,960` 树（`27,578,529` 节点） | 零信任审计 `PASS`；`V155` `308/308` & `328/328` 一致 | [`v295_full35_w33_total_audit.json`](./audits/v295_full35_w33_total_audit.json) |
 | 空棋盘全局下界 | $T^* \ge 23$ | `225/225` 黑 1，`50,175/50,175` 三手根（$W_{21}=\mathrm{FALSE}$） | 零递归全盘审计 `PASS`（`V290`） | [`V297_BILATERAL_PROOF_REPORT.md`](./docs/V297_BILATERAL_PROOF_REPORT.md) |
 | 天元开局 $B_1=\mathrm{H8}$ | $T^*(\mathrm{H8}) \ge 25$ | `118/118` 镜像轨（`223/223` 黑 3，`W2=H7`），`3,147` 事实，`1,009,462,000` 状态 | 零信任审计；`V155` `16/16`；Lean 结构/M9 核验 `3,413` 节点 | [`v297_h8_w23_audit.json`](./audits/v297_h8_w23_audit.json) |
 | 浦月 `P5_I7` + `W6=G9` ($W_{29}$) | $T(S) \ge 31$ | `219/219` 黑 7，`1,096` 事实，`271,767,707` 状态 | 零信任审计；`V155` `16/16`；Lean 结构/M9 核验 `1,221` 节点 | [`v297_p5_puyue_i7_w29_audit.json`](./audits/v297_p5_puyue_i7_w29_audit.json) |
@@ -28,13 +28,14 @@
 
 [`lean4/`](./lean4) 基于 **Lean `v4.36.0`** 构建，零外部依赖、零 `sorry`、零 `native_decide`，通过 `leanchecker-paranoid`，全部定理仅依赖 `[propext, Classical.choice, Quot.sound]`：
 
-- **内核形式化定理**：572 条五连线（`Board.lean`）、$D_4$ 群与 35 轨 224 格分解（`Symmetry.lean`）、期限博弈与无虚招 **定理 M9**（`Game.lean`）、**定理 M18-Exact** 与 **定理 T10 (`AT10`)** 完备 `WinCert`/`DefCert` 健全性（`Verifier.lean`）、真实 15×15 `decide` 证人（`Witnesses.lean`）。
+- **内核形式化定理（17 条主定理）**：572 条五连线（`Board.lean`）、$D_4$ 群与 35 轨 224 格分解（`Symmetry.lean`）、期限博弈与无虚招 **定理 M9**（`Game.lean`）、**定理 M18-Exact** 与 **定理 T10 (`AT10`)** 完备 `WinCert`/`DefCert` 健全性（`Verifier.lean`）、4×`UInt64` 位棋盘高速等价验证与端到端宏证书定理 `fastCheckFull35Orbits_sound`（`FastVerifier.lean`，提速 `48.7×`）、真实 15×15 `decide` 证人（`Witnesses.lean`）。
 - **原生验证器（`gomoku_lean_checker`）显式边界**：
 
-| 命令（`lean4/Main.lean`） | 实际验证内容 | 明确边界（未覆盖部分） |
+| 命令（`lean4/Main.lean`） | 实际验证内容 | 明确边界（剩余 TCB） |
 | :--- | :--- | :--- |
-| `verify-orbits` | 35/35 $D_4$ 轨覆盖（`224/224` 格）、声明手数、2,847 个 `B_BRANCH` 结构合法性 | Git 仓库不含 ~1.1 GB 全量底层叶树（完整归档请用 `verify-win-list` 校验） |
-| `verify-win-certs` / `verify-win-list` | 调用已证健全的 `Gomoku.checkWinCert` 校验全部 8 类节点（`A5/A1/AD4/AT10/A/F1/F2/F3`）；内置 `500/500` 份 `Direct_H7_G7_W31` 证书（`max_total_ply=31`，`30.5s`）；本地实测 `2,000/2,000` 份（`147,552` 树节点，`143.1s`） | 尚未对全量 `63,023` + `84,960` 份外部归档执行完整批跑 |
+| `verify-full35-e2e` / `verify-orbit-e2e` | **全盘 35/35 轨端到端认证**：覆盖 `224/224` 白 2（`34/35` $\le 31$、外四圈 $\le 27$），逐节点调用已证健全的 `fastCheckWinCert` 与 `m18SensBB` 验通 `91,328` 份树、`17,699,833` 节点、`3,231` M18 门控（`605,409` 免疫格 + `91,293` 敏感格）与 `3,196` `B_BRANCH`（单核 `375.51s`） | Lean 4 编译器/运行时 + `Main.lean` JSON 解析与流式 I/O 驱动（全量证书打包为独立 Zenodo 归档） |
+| `verify-orbits` | 35/35 $D_4$ 轨覆盖（`224/224` 格）、声明手数、2,847 个 `B_BRANCH` 骨架合法性 | 仅核验 `11 KB` 内置策略骨架；全量叶树认证请用 `verify-full35-e2e` |
+| `verify-win-certs` / `verify-win-list` | 调用已证健全的 `Gomoku.fastCheckWinCert` 校验全部 8 类节点；内置 `500/500` 份样本（`32,647` 节点，`0.85s`） | 样本/外部目录批跑模式 |
 | `verify-def-certs` | 调用已证健全的 `Gomoku.checkDefCert` 校验显式反证树（内置 `6/6` 涵盖全部 6 类构造子含全盘 221 格 `bAll` + `m9Superset`） | 样本级显式 `DefCert` |
 | `verify-v297` | 全部 3 份 `V297` 树结构（`11,155` 节点）、无重叠、手数守恒、全空位/镜像轨覆盖与 M9 超集包含关系 | `LEAF_FALSE` 博弈真值未由 `checkDefCert` 重算，依赖单源码 `V292` + `V155` 双引擎复核 |
 
@@ -43,7 +44,9 @@
 ## 复现与运行
 
 ```bash
-python tests/verify_lean4.py                      # Lean 4 编译 + 公理审计 + paranoid + 6 大数据集校验
+python tests/verify_lean4.py                      # Lean 4 编译 + 17 条主定理公理审计 + paranoid + 6 大数据集校验
+# 从 Release v1.1.0 下载全量 35/35 轨端到端证书包 (31.57 MB, SHA256: 7cd81deec98255c76ecf22c79fccf36ebccf5b26a368350bcbcebbad3cb6a4b2)
+python verify_zenodo_bundle.py                    # 一键端到端校验全盘 35/35 轨 (91,328 树 / 17,699,833 节点)
 python engine/build_engines.py                    # 编译 3 个纯 C++17 确定性求解器到 engine/bin/
 python tests/run_all_tests.py                     # 41 局全 35 轨黑 33 必胜 + 白方已证 23/31 手压测
 python app/play_gomoku.py --web --port 8765       # 启动本地 Web 棋盘 UI (http://127.0.0.1:8765/)

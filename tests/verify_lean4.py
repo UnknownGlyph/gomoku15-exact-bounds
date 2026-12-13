@@ -4,7 +4,7 @@
   1. lake build Gomoku gomoku_lean_checker（零 warning、零 sorry 构建全部定理与验证器）
   2. #print axioms 公理审计（断言零 sorryAx、零 Lean.ofReduceBool）
   3. lake env leanchecker-paranoid Gomoku（Lean 4 官方偏执级独立第三方内核复核）
-  4. 运行原生 gomoku_lean_checker 复核全部 5 大真实证明数据集（35 轨策略书、60 份 V296 必胜树、3 份 V297 下界树）
+  4. 运行原生 gomoku_lean_checker 复核全部 6 大内置真实证明数据集（35 轨策略书、500 份 V296 必胜树、6 份 DefCert 反证树、3 份 V297 下界树）
 """
 
 import gzip
@@ -58,6 +58,9 @@ def main():
         "#print axioms Gomoku.checkWinCert_immune_white",
         "#print axioms Gomoku.checkWinCert_sound",
         "#print axioms Gomoku.checkDefCert_sound",
+        "#print axioms Gomoku.fastCheckWinCert_sound",
+        "#print axioms Gomoku.fastCheckMacroCert_sound",
+        "#print axioms Gomoku.fastCheckFull35Orbits_sound",
         "#print axioms Gomoku.Witnesses.witness_direct_H7_G7_5ply_win",
         "#print axioms Gomoku.Witnesses.witness_direct_H7_G7_7ply_win",
         "#print axioms Gomoku.Witnesses.witness_m9_white_survives_31",

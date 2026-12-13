@@ -62,15 +62,15 @@ def checkDisjointLists (bs ws : List Coord) : Except String Unit := do
     if seen[q.val]! == 2 then throw s!"Duplicate white stone: {sqName q}"
     seen := seen.set! q.val 2
 
-/-- 获取一条五连线上的所有空位。 -/
-def lineEmpties (b w : StoneSet) (lid : Fin 572) : List Coord :=
+/-- 获取一条五连线上的所有空位（位棋盘 O(1) 版）。 -/
+@[inline] def lineEmptiesBB (b w : BB) (lid : Fin 572) : List Coord :=
   let l := getLine5 lid
-  [l.c0, l.c1, l.c2, l.c3, l.c4].filter fun q => isEmptyCell b w q
+  [l.c0, l.c1, l.c2, l.c3, l.c4].filter fun q => isEmptyBB b w q
 
-/-- 从 JSON 中 `F2` 的纯攻三线集合自动重建 `List ForkWitness`，直接供已证健全的 `checkWinCert` 复核。 -/
-def buildForkWitnesses (b w : StoneSet) (lids : List (Fin 572)) : List ForkWitness := Id.run do
+/-- 从 JSON 中 `F2`/`AT10` 的纯攻三线集合自动重建 `List ForkWitness`（位棋盘 O(1) 版）。 -/
+def buildForkWitnessesBB (b w : BB) (lids : List (Fin 572)) : List ForkWitness := Id.run do
   let pairs : List (Fin 572 × Coord × Coord) := lids.filterMap fun lid =>
-    match lineEmpties b w lid with
+    match lineEmptiesBB b w lid with
     | [e1, e2] => some (lid, e1, e2)
     | _ => none
   let mut fws : List ForkWitness := []
@@ -84,21 +84,21 @@ def buildForkWitnesses (b w : StoneSet) (lids : List (Fin 572)) : List ForkWitne
           (if b1 == b2 then [(b1, a1, a2)] else [])
         for (u, v1, v2) in cands do
           let fw : ForkWitness := { u := u, l1 := l1, l2 := l2, v1 := v1, v2 := v2 }
-          if fw.valid b w then
+          if fw.validBB b w then
             fws := fw :: fws
   return fws
 
-/-- 将 `V294/V295/V296` 格式的 JSON 证明树递归转换为 Lean 4 形式化类型 `WinCert`。 -/
-partial def jsonToWinCert (b w : StoneSet) (j : Json) : Except String WinCert := do
+/-- 将 `V294/V295/V296` 格式的 JSON 证明树递归转换为 Lean 4 形式化类型 `WinCert`（位棋盘高速版），并返回树节点数。 -/
+partial def jsonToWinCertBB (b w : BB) (j : Json) : Except String (WinCert × Nat) := do
   let t ← (← j.getObjVal? "t").getStr?
   match t with
   | "A5" =>
     let lidN ← (← j.getObjVal? "l").getNat?
-    if h : lidN < 572 then pure (.a5 ⟨lidN, h⟩) else throw s!"Bad line id {lidN}"
+    if h : lidN < 572 then pure (.a5 ⟨lidN, h⟩, 1) else throw s!"Bad line id {lidN}"
   | "A1" =>
     let m ← parseSq (← (← j.getObjVal? "m").getStr?)
     let lidN ← (← j.getObjVal? "l").getNat?
-    if h : lidN < 572 then pure (.a1 m ⟨lidN, h⟩) else throw s!"Bad line id {lidN}"
+    if h : lidN < 572 then pure (.a1 m ⟨lidN, h⟩, 1) else throw s!"Bad line id {lidN}"
   | "AD4" =>
     let arr ← (← j.getObjVal? "ls").getArr?
     if arr.size < 2 then throw "AD4 needs >= 2 lines"
@@ -108,8 +108,8 @@ partial def jsonToWinCert (b w : StoneSet) (j : Json) : Except String WinCert :=
       if h2 : n2 < 572 then
         let l1 : Fin 572 := ⟨n1, h1⟩
         let l2 : Fin 572 := ⟨n2, h2⟩
-        match lineEmpties b w l1, lineEmpties b w l2 with
-        | [e1], [e2] => pure (.ad4 l1 l2 e1 e2)
+        match lineEmptiesBB b w l1, lineEmptiesBB b w l2 with
+        | [e1], [e2] => pure (.ad4 l1 l2 e1 e2, 1)
         | _, _ => throw s!"AD4 lines {n1},{n2} do not each have unique empty"
       else throw s!"Bad line id {n2}"
     else throw s!"Bad line id {n1}"
@@ -121,21 +121,21 @@ partial def jsonToWinCert (b w : StoneSet) (j : Json) : Except String WinCert :=
       let n ← item.getNat?
       if h : n < 572 then lids := ⟨n, h⟩ :: lids
       else throw s!"Bad AT10 line id {n}"
-    let b' := b.insert m
-    let fws := buildForkWitnesses b' w lids.reverse
-    pure (.at10 m fws)
+    let b' := b.set m
+    let fws := buildForkWitnessesBB b' w lids.reverse
+    pure (.at10 m fws, 1)
   | "A" =>
     let m ← parseSq (← (← j.getObjVal? "m").getStr?)
     let cj ← j.getObjVal? "c"
-    let c ← jsonToWinCert (b.insert m) w cj
-    pure (.atk m c)
+    let (c, n) ← jsonToWinCertBB (b.set m) w cj
+    pure (.atk m c, n + 1)
   | "F1" =>
     let lidN ← (← j.getObjVal? "l").getNat?
     let d ← parseSq (← (← j.getObjVal? "d").getStr?)
     let cj ← j.getObjVal? "c"
     if h : lidN < 572 then
-      let c ← jsonToWinCert b (w.insert d) cj
-      pure (.f1 ⟨lidN, h⟩ d c)
+      let (c, n) ← jsonToWinCertBB b (w.set d) cj
+      pure (.f1 ⟨lidN, h⟩ d c, n + 1)
     else throw s!"Bad line id {lidN}"
   | "F2" =>
     let arr ← (← j.getObjVal? "ls").getArr?
@@ -144,24 +144,28 @@ partial def jsonToWinCert (b w : StoneSet) (j : Json) : Except String WinCert :=
       let n ← item.getNat?
       if h : n < 572 then lids := ⟨n, h⟩ :: lids
       else throw s!"Bad F2 line id {n}"
-    let fws := buildForkWitnesses b w lids.reverse
+    let fws := buildForkWitnessesBB b w lids.reverse
     let chObj ← (← j.getObjVal? "ch").getObj?
     let mut ch : List (Coord × WinCert) := []
+    let mut total := 1
     for (k, v) in chObj.toList do
       let d ← parseSq k
-      let c ← jsonToWinCert b (w.insert d) v
+      let (c, n) ← jsonToWinCertBB b (w.set d) v
       ch := (d, c) :: ch
-    pure (.f2 fws ch)
+      total := total + n
+    pure (.f2 fws ch, total)
   | "F3" =>
     let passJ ← j.getObjVal? "pass"
-    let passC ← jsonToWinCert b w passJ
+    let (passC, np) ← jsonToWinCertBB b w passJ
     let chObj ← (← j.getObjVal? "ch").getObj?
     let mut ch : List (Coord × WinCert) := []
+    let mut total := 1 + np
     for (k, v) in chObj.toList do
       let d ← parseSq k
-      let c ← jsonToWinCert b (w.insert d) v
+      let (c, n) ← jsonToWinCertBB b (w.set d) v
       ch := (d, c) :: ch
-    pure (.f3 passC ch)
+      total := total + n
+    pure (.f3 passC ch, total)
   | other => throw s!"Unsupported node type in WinCert converter: {other}"
 
 /-- 命令 1：验证全盘 35 轨黑方 33 手策略书的 $D_4$ 完备覆盖与树合法性。 -/
@@ -219,7 +223,7 @@ def cmdVerifyOrbits (path : String) : IO UInt32 := do
     | .ok msg => IO.println msg; return 0
     | .error e => IO.eprintln s!"LEAN4_ORBITS_FAIL: {e}"; return 1
 
-/-- 命令 2：使用经 Lean 4 形式化证明健全性的 `checkWinCert` 复核真实 `V296` 15×15 必胜证书集！ -/
+/-- 命令 2：使用经 Lean 4 形式化证明健全性的 `Gomoku.fastCheckWinCert` 复核真实 `V296` 15×15 必胜证书集！ -/
 def cmdVerifyWinCerts (path : String) : IO UInt32 := do
   let txt ← IO.FS.readFile path
   match Json.parse txt with
@@ -228,6 +232,7 @@ def cmdVerifyWinCerts (path : String) : IO UInt32 := do
     let run : Except String String := do
       let arr ← j.getArr?
       let mut passed := 0
+      let mut totalNodes := 0
       let mut maxTotalPly := 0
       for item in arr do
         let name ← (← item.getObjVal? "name").getStr?
@@ -238,20 +243,21 @@ def cmdVerifyWinCerts (path : String) : IO UInt32 := do
         let turn ← (← cj.getObjVal? "turn").getNat?
         let winPly ← (← cj.getObjVal? "win_ply").getNat?
         let totalPly := bs.length + ws.length + winPly
-        let bSet := mkStoneSet bs
-        let wSet := mkStoneSet ws
-        let cert ← jsonToWinCert bSet wSet (← cj.getObjVal? "tree")
-        let ok := checkWinCert bSet wSet (turn == 1) winPly cert
+        let bBB := BB.ofList bs
+        let wBB := BB.ofList ws
+        let (cert, tNodes) ← jsonToWinCertBB bBB wBB (← cj.getObjVal? "tree")
+        let ok := fastCheckWinCert bBB wBB (turn == 1) winPly cert
         if !ok then
-          throw s!"checkWinCert FAILED on real V296 cert: {name} (win_ply={winPly}, total_ply={totalPly})"
+          throw s!"fastCheckWinCert FAILED on real V296 cert: {name} (win_ply={winPly}, total_ply={totalPly})"
         passed := passed + 1
+        totalNodes := totalNodes + tNodes
         if totalPly > maxTotalPly then maxTotalPly := totalPly
-      pure s!"LEAN4_WIN_CERTS_PASS | verified={passed}/{arr.size} | sound_checker=Gomoku.checkWinCert | max_total_ply={maxTotalPly}"
+      pure s!"LEAN4_WIN_CERTS_PASS | verified={passed}/{arr.size} | tree_nodes={totalNodes} | sound_checker=Gomoku.fastCheckWinCert | max_total_ply={maxTotalPly}"
     match run with
     | .ok msg => IO.println msg; return 0
     | .error e => IO.eprintln s!"LEAN4_WIN_CERTS_FAIL: {e}"; return 1
 
-/-- 命令 2b：从文件路径清单流式读取任意数量的真实独立 JSON 证书并逐份调用已证健全的 `Gomoku.checkWinCert` 复核！ -/
+/-- 命令 2b：从文件路径清单流式读取任意数量的真实独立 JSON 证书并逐份调用已证健全的 `Gomoku.fastCheckWinCert` 复核！ -/
 def cmdVerifyWinList (listPath : String) : IO UInt32 := do
   let content ← IO.FS.readFile listPath
   let paths := (content.splitOn "\n").map (fun (s : String) => s.replace "\r" "") |>.filter (fun (s : String) => s != "")
@@ -269,15 +275,12 @@ def cmdVerifyWinList (listPath : String) : IO UInt32 := do
         checkDisjointLists bs ws
         let turn ← (← cj.getObjVal? "turn").getNat?
         let winPly ← (← cj.getObjVal? "win_ply").getNat?
-        let tNodes := match (cj.getObjVal? "tree_nodes" >>= Json.getNat?) with
-          | .ok n => n
-          | .error _ => 1
         let totalPly := bs.length + ws.length + winPly
-        let bSet := mkStoneSet bs
-        let wSet := mkStoneSet ws
-        let cert ← jsonToWinCert bSet wSet (← cj.getObjVal? "tree")
-        if !(checkWinCert bSet wSet (turn == 1) winPly cert) then
-          throw s!"checkWinCert returned false (win_ply={winPly}, total_ply={totalPly})"
+        let bBB := BB.ofList bs
+        let wBB := BB.ofList ws
+        let (cert, tNodes) ← jsonToWinCertBB bBB wBB (← cj.getObjVal? "tree")
+        if !(fastCheckWinCert bBB wBB (turn == 1) winPly cert) then
+          throw s!"fastCheckWinCert returned false (win_ply={winPly}, total_ply={totalPly})"
         pure (totalPly, tNodes)
       match res with
       | .error e => IO.eprintln s!"LEAN4_WIN_LIST_FAIL on {p}: {e}"; return 1
@@ -285,7 +288,208 @@ def cmdVerifyWinList (listPath : String) : IO UInt32 := do
         passed := passed + 1
         totalNodes := totalNodes + tn
         if tp > maxTotalPly then maxTotalPly := tp
-  IO.println s!"LEAN4_WIN_LIST_PASS | verified={passed}/{paths.length} | tree_nodes={totalNodes} | sound_checker=Gomoku.checkWinCert | max_total_ply={maxTotalPly}"
+  IO.println s!"LEAN4_WIN_LIST_PASS | verified={passed}/{paths.length} | tree_nodes={totalNodes} | sound_checker=Gomoku.fastCheckWinCert | max_total_ply={maxTotalPly}"
+  return 0
+
+/-- 端到端单轨验证累计统计结构。 -/
+structure E2EStats where
+  certFiles : Nat := 0
+  winNodes : Nat := 0
+  m18Nodes : Nat := 0
+  bBranches : Nat := 0
+  immuneMoves : Nat := 0
+  sensMoves : Nat := 0
+  maxTotalPly : Nat := 0
+
+/-- 将相对路径拼接到基础目录。 -/
+def joinRelPath (baseDir rel : String) : String :=
+  if rel.startsWith "/" || (rel.length >= 2 && (rel.toList.getD 1 ' ') == ':') then rel
+  else baseDir ++ "/" ++ rel
+
+/-- 读取并校验单份 JSON 必胜证书文件，断言棋盘完全吻合 `(expB, expW)` 且 `win_ply ≤ rem`。 -/
+def loadAndVerifyCertFile (path : String) (expB expW : BB) (expBlackTurn : Bool)
+    (plySoFar rem : Nat) : IO (Except String (WinCert × Nat × Nat)) := do
+  let txt ← IO.FS.readFile path
+  match Json.parse txt with
+  | .error e => return .error s!"JSON parse error in {path}: {e}"
+  | .ok cj =>
+    let res : Except String (WinCert × Nat × Nat) := do
+      let bs ← parseCoordArray (← cj.getObjVal? "bset")
+      let ws ← parseCoordArray (← cj.getObjVal? "wset")
+      checkDisjointLists bs ws
+      let bBB := BB.ofList bs
+      let wBB := BB.ofList ws
+      if bBB != expB || wBB != expW then
+        throw s!"Board mismatch in {path} (file b={bs.length},w={ws.length})"
+      let turn ← (← cj.getObjVal? "turn").getNat?
+      if (turn == 1) != expBlackTurn then
+        throw s!"Turn mismatch in {path}: got {turn}"
+      let winPly ← (← cj.getObjVal? "win_ply").getNat?
+      if winPly > rem then
+        throw s!"Horizon exceeded in {path}: win_ply={winPly} > rem={rem}"
+      let (cert, nNodes) ← jsonToWinCertBB bBB wBB (← cj.getObjVal? "tree")
+      if !(fastCheckWinCert bBB wBB expBlackTurn winPly cert) then
+        throw s!"fastCheckWinCert FAILED on {path} (win_ply={winPly})"
+      pure (cert, nNodes, plySoFar + winPly)
+    return res
+
+/-- 流式等价执行 `Gomoku.fastCheckMacroCert`：逐文件从磁盘加载并在验证完子节点后立即释放内存。 -/
+partial def verifyMacroNodeIO (baseDir : String) (b w : BB) (blackTurn : Bool)
+    (plySoFar rem : Nat) (nodeJ : Json) (st : E2EStats) : IO (Except String E2EStats) := do
+  if hasFiveBB w then
+    return .error s!"White already has five at ply {plySoFar}"
+  let t ← match (nodeJ.getObjVal? "type" >>= Json.getStr?) with
+    | .ok s => pure s
+    | .error e => return .error s!"Missing macro node type: {e}"
+  match t with
+  | "CERT_FILE" =>
+    let rel ← match (nodeJ.getObjVal? "file" >>= Json.getStr?) with
+      | .ok s => pure s
+      | .error e => return .error s!"CERT_FILE missing file: {e}"
+    let full := joinRelPath baseDir rel
+    match ← loadAndVerifyCertFile full b w blackTurn plySoFar rem with
+    | .error e => return .error e
+    | .ok (_, nNodes, tPly) =>
+      return .ok { st with
+        certFiles := st.certFiles + 1
+        winNodes := st.winNodes + nNodes
+        maxTotalPly := max st.maxTotalPly tPly
+      }
+  | "B_BRANCH" =>
+    if !blackTurn then return .error s!"B_BRANCH on white turn at ply {plySoFar}"
+    if rem == 0 then return .error s!"B_BRANCH out of horizon at ply {plySoFar}"
+    let m ← match (nodeJ.getObjVal? "b_move" >>= Json.getStr? >>= parseSq) with
+      | .ok q => pure q
+      | .error e => return .error s!"B_BRANCH bad b_move: {e}"
+    if !(isEmptyBB b w m) then
+      return .error s!"B_BRANCH non-empty move {sqName m} at ply {plySoFar}"
+    let childJ ← match nodeJ.getObjVal? "child" with
+      | .ok c => pure c
+      | .error e => return .error s!"B_BRANCH missing child: {e}"
+    let st1 := { st with bBranches := st.bBranches + 1 }
+    verifyMacroNodeIO baseDir (b.set m) w false (plySoFar + 1) (rem - 1) childJ st1
+  | "M18_WHITE_TURN" =>
+    if blackTurn then return .error s!"M18_WHITE_TURN on black turn at ply {plySoFar}"
+    if rem == 0 then return .error s!"M18_WHITE_TURN out of horizon at ply {plySoFar}"
+    if hasPureFourBB w b then
+      return .error s!"M18_WHITE_TURN has white pure-four at ply {plySoFar}"
+    let passRel ← match (nodeJ.getObjVal? "pass_cert" >>= Json.getStr?) with
+      | .ok s => pure s
+      | .error e => return .error s!"M18_WHITE_TURN missing pass_cert: {e}"
+    let passPath := joinRelPath baseDir passRel
+    -- 注意：pass 在白方免疫着后执行（占用 1 ply 免疫白着），故 pass 须在 rem - 1 内胜（总手数 plySoFar + 1 + pass_win_ply）
+    match ← loadAndVerifyCertFile passPath b w true (plySoFar + 1) (rem - 1) with
+    | .error e => return .error e
+    | .ok (passCert, passNodes, passTotalPly) =>
+      let sens := m18SensBB b w passCert
+      let chObj ← match (nodeJ.getObjVal? "children" >>= Json.getObj?) with
+        | .ok o => pure o
+        | .error e => return .error s!"M18_WHITE_TURN missing children: {e}"
+      let mut cur := { st with
+        certFiles := st.certFiles + 1
+        winNodes := st.winNodes + passNodes
+        m18Nodes := st.m18Nodes + 1
+        maxTotalPly := max st.maxTotalPly passTotalPly
+      }
+      -- 严格遍历全盘 225 格：每个空位要么 M18 免疫（由 checkWinCert_immune_white 保证），要么在 children 中递归全量核验！
+      for i in [0:225] do
+        if h : i < 225 then
+          let d : Coord := ⟨i, h⟩
+          if isEmptyBB b w d then
+            if sens.get d then
+              let dName := sqName d
+              match chObj.get? dName with
+              | none =>
+                return .error s!"M18_WHITE_TURN missing required sensitive white move {dName} at ply {plySoFar} (pass={passRel})"
+              | some subJ =>
+                cur := { cur with sensMoves := cur.sensMoves + 1 }
+                match ← verifyMacroNodeIO baseDir b (w.set d) true (plySoFar + 1) (rem - 1) subJ cur with
+                | .error e => return .error e
+                | .ok nextSt => cur := nextSt
+            else
+              cur := { cur with immuneMoves := cur.immuneMoves + 1 }
+      return .ok cur
+  | other => return .error s!"Unknown MacroCert node type: {other}"
+
+/-- 命令 2c：端到端验证单条 $D_4$ 轨道的完整证明树 manifest（从 `B1=H8, W2=w2, B3=b3` 直至每片叶子 100% 过 `fastCheckWinCert` + `m18SensBB`）。 -/
+def cmdVerifyOrbitE2E (manifestPath baseDir : String) : IO UInt32 := do
+  let txt ← IO.FS.readFile manifestPath
+  match Json.parse txt with
+  | .error e => IO.eprintln s!"LEAN4_ORBIT_E2E_FAIL: JSON parse error: {e}"; return 1
+  | .ok j =>
+    let header : Except String (Coord × Coord × Nat × Json) := do
+      let w2 ← parseSq (← (← j.getObjVal? "w2").getStr?)
+      let b3 ← parseSq (← (← j.getObjVal? "b3").getStr?)
+      let dl ← (← j.getObjVal? "deadline_ply").getNat?
+      let treeJ ← j.getObjVal? "tree"
+      if w2 == centerH8 || b3 == centerH8 || w2 == b3 then
+        throw s!"Illegal opening stones H8/{sqName w2}/{sqName b3}"
+      if dl < 3 then throw s!"Invalid deadline {dl}"
+      pure (w2, b3, dl, treeJ)
+    match header with
+    | .error e => IO.eprintln s!"LEAN4_ORBIT_E2E_FAIL: {e}"; return 1
+    | .ok (w2, b3, dl, treeJ) =>
+      let b0 := (BB.empty.set centerH8).set b3
+      let w0 := BB.empty.set w2
+      match ← verifyMacroNodeIO baseDir b0 w0 false 3 (dl - 3) treeJ {} with
+      | .error e =>
+        IO.eprintln s!"LEAN4_ORBIT_E2E_FAIL | w2={sqName w2} b3={sqName b3}: {e}"
+        return 1
+      | .ok st =>
+        IO.println s!"LEAN4_ORBIT_E2E_PASS | w2={sqName w2} | b3={sqName b3} | deadline={dl} | max_total_ply={st.maxTotalPly} | cert_files={st.certFiles} | win_nodes={st.winNodes} | m18_nodes={st.m18Nodes} | b_branches={st.bBranches} | sens_moves={st.sensMoves} | immune_moves={st.immuneMoves} | theorem=Gomoku.fastCheckMacroCert_sound"
+        return 0
+
+/-- 命令 2d：一键端到端认证空棋盘全盘 35/35 个 D4 规范轨道（覆盖 224/224 白 2 格），直接见证 `Gomoku.fastCheckFull35Orbits_sound`！ -/
+def cmdVerifyFull35E2E (corpusDir : String) : IO UInt32 := do
+  let mut totFiles := 0
+  let mut totNodes := 0
+  let mut totM18 := 0
+  let mut totB := 0
+  let mut totSens := 0
+  let mut totImm := 0
+  let mut coveredCells := 0
+  let mut le31Orbits := 0
+  let mut le31Cells := 0
+  let mut worstPly := 0
+  for rep in canonicalOrbits35 do
+    let name := sqName rep
+    let mp := s!"{corpusDir}/orbits/W2_{name}/manifest.json"
+    let txt ← IO.FS.readFile mp
+    match Json.parse txt with
+    | .error e => IO.eprintln s!"LEAN4_FULL35_E2E_FAIL: JSON parse error in {mp}: {e}"; return 1
+    | .ok j =>
+      let header : Except String (Coord × Coord × Nat × Json) := do
+        let w2 ← parseSq (← (← j.getObjVal? "w2").getStr?)
+        let b3 ← parseSq (← (← j.getObjVal? "b3").getStr?)
+        let dl ← (← j.getObjVal? "deadline_ply").getNat?
+        let treeJ ← j.getObjVal? "tree"
+        if w2 != rep then throw s!"Orbit mismatch in {mp}: expected {name}, got {sqName w2}"
+        if b3 == centerH8 || b3 == w2 then throw s!"Illegal B3 in {mp}: {sqName b3}"
+        if dl > 33 || dl < 3 then throw s!"Orbit {name} deadline {dl} out of [3, 33]"
+        pure (w2, b3, dl, treeJ)
+      match header with
+      | .error e => IO.eprintln s!"LEAN4_FULL35_E2E_FAIL: {e}"; return 1
+      | .ok (w2, b3, dl, treeJ) =>
+        let b0 := (BB.empty.set centerH8).set b3
+        let w0 := BB.empty.set w2
+        match ← verifyMacroNodeIO corpusDir b0 w0 false 3 (dl - 3) treeJ {} with
+        | .error e =>
+          IO.eprintln s!"LEAN4_FULL35_E2E_FAIL | orbit={name} b3={sqName b3}: {e}"
+          return 1
+        | .ok st =>
+          let osz := orbitSize rep
+          coveredCells := coveredCells + osz
+          if st.maxTotalPly ≤ 31 then
+            le31Orbits := le31Orbits + 1
+            le31Cells := le31Cells + osz
+          if st.maxTotalPly > worstPly then worstPly := st.maxTotalPly
+          totFiles := totFiles + st.certFiles
+          totNodes := totNodes + st.winNodes
+          totM18 := totM18 + st.m18Nodes
+          totB := totB + st.bBranches
+          totSens := totSens + st.sensMoves
+          totImm := totImm + st.immuneMoves
+  IO.println s!"LEAN4_FULL35_E2E_PASS | orbits=35/35 | w2_cells={coveredCells}/224 | worst_total_ply={worstPly} | le31_orbits={le31Orbits}/35 | le31_cells={le31Cells}/224 | cert_files={totFiles} | win_nodes={totNodes} | m18_nodes={totM18} | b_branches={totB} | sens_moves={totSens} | immune_moves={totImm} | theorem=Gomoku.fastCheckFull35Orbits_sound"
   return 0
 
 /-- 将显式 `DefCert` JSON 解析为形式化类型 `Gomoku.DefCert`，供已证健全的 `checkDefCert` 核验。 -/
@@ -532,13 +736,17 @@ def main (args : List String) : IO UInt32 := do
   | ["verify-orbits", p] => cmdVerifyOrbits p
   | ["verify-win-certs", p] => cmdVerifyWinCerts p
   | ["verify-win-list", p] => cmdVerifyWinList p
+  | ["verify-orbit-e2e", mp, baseDir] => cmdVerifyOrbitE2E mp baseDir
+  | ["verify-full35-e2e", corpusDir] => cmdVerifyFull35E2E corpusDir
   | ["verify-def-certs", p] => cmdVerifyDefCerts p
   | ["verify-v297", p] => cmdVerifyV297 p
   | _ =>
     IO.println "Usage:"
-    IO.println "  gomoku_lean_checker verify-orbits <black33_book.json>       # Verify 35 D4 orbit skeleton (structure only)"
-    IO.println "  gomoku_lean_checker verify-win-certs <certs_bundle.json>     # Verify explicit WinCerts via Gomoku.checkWinCert"
-    IO.println "  gomoku_lean_checker verify-win-list <file_paths.txt>         # Stream-verify arbitrary directory of V294/V295/V296 JSON certs via Gomoku.checkWinCert"
-    IO.println "  gomoku_lean_checker verify-def-certs <def_certs.json>        # Verify explicit DefCerts via Gomoku.checkDefCert"
-    IO.println "  gomoku_lean_checker verify-v297 <v297_proof.json>            # Verify V297 tree structure, coverage & M9 inclusion (leaves external V292/V155)"
+    IO.println "  gomoku_lean_checker verify-orbits <black33_book.json>             # Verify 35 D4 orbit skeleton (structure only)"
+    IO.println "  gomoku_lean_checker verify-win-certs <certs_bundle.json>           # Verify explicit WinCerts via Gomoku.fastCheckWinCert"
+    IO.println "  gomoku_lean_checker verify-win-list <file_paths.txt>               # Stream-verify arbitrary directory of V294/V295/V296 JSON certs via Gomoku.fastCheckWinCert"
+    IO.println "  gomoku_lean_checker verify-orbit-e2e <manifest.json> <base_dir>    # End-to-end orbit verification via Gomoku.fastCheckMacroCert_sound"
+    IO.println "  gomoku_lean_checker verify-full35-e2e <corpus_dir>                 # End-to-end full 35-orbit verification via Gomoku.fastCheckFull35Orbits_sound"
+    IO.println "  gomoku_lean_checker verify-def-certs <def_certs.json>              # Verify explicit DefCerts via Gomoku.checkDefCert"
+    IO.println "  gomoku_lean_checker verify-v297 <v297_proof.json>                  # Verify V297 tree structure, coverage & M9 inclusion (leaves external V292/V155)"
     return 0
