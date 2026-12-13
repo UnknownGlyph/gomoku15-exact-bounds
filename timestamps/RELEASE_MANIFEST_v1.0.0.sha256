@@ -1,0 +1,49 @@
+# Deterministic Release Cryptographic Manifest for UnknownGlyph/gomoku15-exact-bounds
+repository: https://github.com/UnknownGlyph/gomoku15-exact-bounds
+git_commit_sha1: 2c9f865199976df07a8daf6372f1f2365d968362
+git_tree_sha1: 428acca1c1d23b4c643a89256e5749aef7501d63
+git_archive_tar_bytes: 829440
+git_archive_tar_sha256: 49a68fb88d84e3c7807bcdd3eca10266dd10b1b44a9b48327c25fcf812370bd7
+tracked_file_count: 41
+--- FILES (sha256  bytes  path) ---
+11a041f855804022ae5123ea9bd53fd4cdfb42f990e164940c14901e3dcfde4c         228  .gitignore
+27455346e1c86f8897a91a19220b747b59c92860ab1d4b63fb894ba4eb1f0f57        1069  LICENSE
+229f27ef32e7a220d02d1c50bef48adeb9ab6aaf946af6bc791e06cf88db7875       15069  README.md
+81786a4ec95d8e40288dc7fe803ad869c0aa544fb1560160025e7c7711eb12dc        8821  README_CN.md
+30c51e08ef16b9a4b63edcec99d5a8c9755c4288a2f0a1dee416507ffb9d8a1c       36898  app/deterministic_engine.py
+e4ce7d8dbf0c354db465c4f7dbe5c4a54d02d4069153acee3ea5f5efa01f75af        9815  app/gomoku_core.py
+a334c2ea2383cee328832d35296242a8649255274fbbf4fc5836dce5e4403dac       18278  app/play_gomoku.py
+3be87644e69923ac844f09c11a3050e741bccf9db97b2f2378d58046bb0fdd3c        4303  audits/MANIFEST_V297.json
+69beabe67196e6fb33ce289881b68c46f6d51b0a1763178a1cd88a77fb5c6d25       12192  audits/audit_h8_w23.py
+9041a373d74b37194277814d8e18ca570a73fc171379c8de1ff2889bc2153397       13357  audits/audit_p5_puyue_i7_w29.py
+bb15528735b3ed82e183f6d052297a29faee7fbbead1788c0669ddd701b931ea       11323  audits/audit_p5_puyue_i7_w31.py
+8fde0dd961737b4d29e587ef59d3fc6f1138dff35d1425ae3f267c074eabdade       11870  audits/v295_full35_w33_total_audit.json
+9929037b001b0b7a0e08898d7c3cabe9b68d5b1efa06f93eaaa0b784b7bbe024        6684  audits/v295_v155_crosscheck.json
+090f1a286933f2a551fe956dfa2185c3a7f771ce118a9875dc886ee3e0ba535a       14798  audits/v296_stage_w31_total_audit.json
+b7e58f54784d78457579267b8c8a492c7719370fe106f96b04a412d02c1f8c56       10576  audits/v296_v155_crosscheck.json
+e2516e3c947899a8b0c8e9392b5de2d347ec58a00b5a8a54186b33e18852c86d        8484  audits/v297_h8_w23_audit.json
+0a343e5662dd81b00d07d7e928b79943d7e877d9550f728b77b7259d264527ee        9778  audits/v297_p5_puyue_i7_w29_audit.json
+eb6dba2ec234a43ebf09c0bb1bd5f6e5e1eb76fa30aa301b12824a1b7b31c77c       10408  audits/v297_p5_puyue_i7_w31_audit.json
+e05cb538bcc68dde2daf815988827bc3607ab54d0086b249b07bb284e4f1f079       11104  data/black33_book.json.gz
+8aa60062f270af0af121b6431cedcfef0fd46a4db1741ea3f0ed247cfd9da48c        3094  data/sample_v296_win_certs.json.gz
+461c089116ea19f4b1c202f6edcc096144bd4cbc14334389f2baffb39c144678       71977  data/v297_h8_w23_proof.json.gz
+c62bf6db670c1c2caac64dc1f274ec07dde651ad6850ceec9dd85d021aef48a5       27505  data/v297_p5_i7_w29_proof.json.gz
+e756743ff02c80c4eab31d75217379c10a237fe939b3a76c1db7138d9f5eb41b      160380  data/v297_p5_i7_w31_proof.json.gz
+45dfadca570e89733494c9582b26bba6cc7e80559d92286dfba35c041cc78d8b        9138  docs/V295_EMPTY_BOARD_W33_REPORT.md
+e588d5b513f6b48faa1bca4a84973256ce16a4e736c49c4eb80f19622881f74a        9457  docs/V297_BILATERAL_PROOF_REPORT.md
+05dd19cb657756d4891ac25889f2eacb07401423c1fc7e691fe1e0105b61e181        2322  engine/build_engines.py
+dc2f330b5d755b145a7d0a87a48f532c9b47c3572ff5bc7b2b8a78d690bdf860       49779  engine/gomoku_v292_vct_solver.cpp
+437063ec68691610ceb1a1b5d9df2958cee6492260fc1b36cecc0eb0c1dc1bad       44004  engine/gomoku_v295_dfpn_vct.cpp
+bfdc16f4738b162501cd628b3b18f2d69a5d0f93b71a3fec08ab8119217cb4d3       37783  engine/gomoku_v296_fast_srv_v2.cpp
+0860b72357e1e22ba2aca2c51eb75b4be1cabef165cc2e749b0148ad25c97b61         109  lean4/Gomoku.lean
+a64cad9e23c5f652d918ee5bd8753e2b98d0e85c466b0fab3f1ea94006954575       17793  lean4/Gomoku/Board.lean
+d484b1bea1b3e037470b538e5859181e5814acbdb0c4c38d1d9e209f4546041c       15993  lean4/Gomoku/Game.lean
+eb26d8acbc4d5994fa923e68a19ccd368e1f73c39152af041a4627e5395ea38a       14218  lean4/Gomoku/Symmetry.lean
+4e0aadd9c2894321c24d53dda3a402f0a084578b4a67a413d4a3fc3cbe45d9ad       54768  lean4/Gomoku/Verifier.lean
+4fcca0cf9d889b4138c41f37f15034b4c6c6b959c381dbb876f5e51ba8adbb1a        5826  lean4/Gomoku/Witnesses.lean
+a2cf6e0976b07bf965a29ffa955ed94b65b333af3cdb3b594058d501ec78d51a       20452  lean4/Main.lean
+c9f8fae15a01967bda710e0bdd096dce639ce6ec681a9d3886eeed1c61c51511         140  lean4/lake-manifest.json
+6bae9ca842dd6d71bf0a4b7ae9ccb9c31351332a32221d04b51e6c675982a8c5         174  lean4/lakefile.toml
+582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a          25  lean4/lean-toolchain
+5835ada988310cc5808a18fe991a7c55bbb2607cef7902ed38f94f8bd5549144        8634  tests/run_all_tests.py
+894305e831942d34bb72135a159ab101a689b13a6c5208f1e9bfce5dc31515b1        4105  tests/verify_lean4.py
