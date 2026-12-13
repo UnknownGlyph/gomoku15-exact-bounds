@@ -1,0 +1,129 @@
+{
+  "package": "GOMOKU_V297_BILATERAL_WORKPACK",
+  "built_at": "2026-12-03 01:15:39",
+  "file_count": 23,
+  "total_raw_bytes": 12917364,
+  "highlights": {
+    "p5_puyue_i7_w29": "PASS (219/219 B7 >= 31 ply, 1096 facts, V155 16/16)",
+    "p5_puyue_i7_w31": "PASS (219/219 B7 >= 33 ply, 6062 facts, V155 16/16)",
+    "h8_center_w23": "PASS (118/118 orbits = 223/223 B3 >= 25 ply, 3147 facts, V155 16/16)",
+    "cumulative_v155_zero_mismatch": "376/376"
+  },
+  "files": [
+    {
+      "path": "v292/gomoku_v292_vct_solver.cpp",
+      "bytes": 49779,
+      "sha256": "dc2f330b5d755b145a7d0a87a48f532c9b47c3572ff5bc7b2b8a78d690bdf860"
+    },
+    {
+      "path": "v296/crown_win31_clean.py",
+      "bytes": 26524,
+      "sha256": "cdc2f449f4c48b6eacfdcae671b8ce30a3a18ade5e7b7200400db3a5337fe0c0"
+    },
+    {
+      "path": "v296/crown_win31_h9.py",
+      "bytes": 30338,
+      "sha256": "7bb8bc2bf120656f4aaf8b2fc7e5a816e1d14cd45ef11b7be9b265232e08e4cb"
+    },
+    {
+      "path": "v296/crown_win31_h9_v2.py",
+      "bytes": 24395,
+      "sha256": "0763d767274500aaa1a264ac6f5bc51e6166344e26aab2c3bb4edfa6ad670b62"
+    },
+    {
+      "path": "v296/v296_stage_w31_total_audit.json",
+      "bytes": 15422,
+      "sha256": "2bbe11262a86702e66b3579fd4f6ec1aa2a6fdb9723ce50e6e5d743be67c899f"
+    },
+    {
+      "path": "v296/v296_v155_crosscheck.json",
+      "bytes": 11049,
+      "sha256": "ba57e996ab488aab5c93ef9e84a71966f0ec69e69a357e40412669d110cd05f2"
+    },
+    {
+      "path": "v297/GOMOKU_V297_BILATERAL_PROOF_REPORT.md",
+      "bytes": 9457,
+      "sha256": "e588d5b513f6b48faa1bca4a84973256ce16a4e736c49c4eb80f19622881f74a"
+    },
+    {
+      "path": "v297/audit_h8_w23.py",
+      "bytes": 12236,
+      "sha256": "c72f0d00855c7b5f031feb15f492bb2da2b311a1d8555d91e9f31fe3e512389f"
+    },
+    {
+      "path": "v297/audit_p5_puyue_i7_w29.py",
+      "bytes": 13401,
+      "sha256": "2fd1e09808c20713b4d22db23eecf2d7a3137fd39b0217f0224f0e49db180552"
+    },
+    {
+      "path": "v297/audit_p5_puyue_i7_w31.py",
+      "bytes": 11367,
+      "sha256": "a582d41529fdb1db80c377cd6b013b198c32fbdf17631eecfcf7d68c49ae39e1"
+    },
+    {
+      "path": "v297/build_v297_workpack.py",
+      "bytes": 3354,
+      "sha256": "b308560ad83e505214e5be40ff7f466eea38d3d53bcd879e544bea31312d1c91"
+    },
+    {
+      "path": "v297/h8_w23/facts_h8_w23.jsonl",
+      "bytes": 1593227,
+      "sha256": "237ff74899b73266517122c0bda7a78825570df94e6e00a96be3c49134028f88"
+    },
+    {
+      "path": "v297/h8_w23/proof_h8_w23.json",
+      "bytes": 1641484,
+      "sha256": "6728467288ddc1943d5edf485bb6f56fd285519e85110fad56e13d61e1ccc564"
+    },
+    {
+      "path": "v297/h8_w23_audit.json",
+      "bytes": 8990,
+      "sha256": "8907ec1fbe0e5da9317492b41dd400ef3fec3d9a05563d162f688da00d234f93"
+    },
+    {
+      "path": "v297/p5_puyue_i7_w29/facts_v292.jsonl",
+      "bytes": 635508,
+      "sha256": "c917030f36dd0d4f298bde02dbf124f9022b0183c78d2330ea5726dc5b16919b"
+    },
+    {
+      "path": "v297/p5_puyue_i7_w29/proof_tree_w29.json",
+      "bytes": 690462,
+      "sha256": "d30ab08e1d67a12a18f0e5cad997490cfbea0afeef815cc1f19868ae225ed9fc"
+    },
+    {
+      "path": "v297/p5_puyue_i7_w29_audit.json",
+      "bytes": 10377,
+      "sha256": "b58ae46a1310e9b460f152b22bedd1ce41aab349e76636584bdab3500b99edcb"
+    },
+    {
+      "path": "v297/p5_puyue_i7_w31/facts_v292_w31.jsonl",
+      "bytes": 3122431,
+      "sha256": "c512abbbe3940704f9e01bae63c4e6211ffef0b66c94be579c62ce4d2857545f"
+    },
+    {
+      "path": "v297/p5_puyue_i7_w31/proof_tree_w31.json",
+      "bytes": 4927789,
+      "sha256": "04feaf4e5a7ce847a6d00d38b0292fb9eecea8109f2ce2cade793bebaecfa370"
+    },
+    {
+      "path": "v297/p5_puyue_i7_w31_audit.json",
+      "bytes": 11057,
+      "sha256": "b91acb8ab49d1d39ab45a9eac69938f32dbef60741d3019008c1615b4fc8bebd"
+    },
+    {
+      "path": "v297/prove_h8_w23.py",
+      "bytes": 23571,
+      "sha256": "a53d5c51bcdd30df3d2ae5218157213d7558ed114759f1bccf0e0002fd611d55"
+    },
+    {
+      "path": "v297/prove_p5_puyue_i7_w29.py",
+      "bytes": 22603,
+      "sha256": "b37d8a75ec2b5467f8912ca2ed70101291c7b6d443ffa564c3490195b6c4becf"
+    },
+    {
+      "path": "v297/prove_p5_puyue_i7_w31.py",
+      "bytes": 22543,
+      "sha256": "74461a210b61de6d2a04fd65d72a1393b37d138bb5149d32c779ec9506a86dac"
+    }
+  ]
+}

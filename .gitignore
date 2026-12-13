@@ -1,0 +1,17 @@
+# Lean 4 build artifacts
+lean4/.lake/
+
+# Compiled C++ solver binaries (rebuilt via `python engine/build_engines.py`)
+engine/bin/
+*.exe
+*.out
+*.o
+*.obj
+
+# Python caches & temp files
+__pycache__/
+*.pyc
+*.pyo
+*.tmp
+*.log
+.DS_Store

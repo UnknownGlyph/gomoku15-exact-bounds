@@ -1,0 +1,297 @@
+{
+  "PASS": true,
+  "v155_crosscheck_passed": "15/15",
+  "cumulative_series_v155_zero_mismatch": "308/308",
+  "wall_seconds": 4.39,
+  "cases": [
+    {
+      "orbit": "H5",
+      "cert_file": "v294/upper_w31_certs/orbit_H5/o_H5_WE2_BH9_W_D6.json",
+      "moves": [
+        "H8",
+        "H5",
+        "I9",
+        "E2",
+        "H9",
+        "D6"
+      ],
+      "audited_max_ply": 11,
+      "audited_total_ply": 17,
+      "audited_nodes": 20,
+      "v155_horizon": 11,
+      "v155_answer": "TRUE",
+      "v155_states": 7518,
+      "v155_sec": 0.0445
+    },
+    {
+      "orbit": "F5",
+      "cert_file": "v294/upper_w31_certs/orbit_F5/o_F5_WC2_BH9_W_E5.json",
+      "moves": [
+        "H8",
+        "F5",
+        "I9",
+        "C2",
+        "H9",
+        "E5"
+      ],
+      "audited_max_ply": 11,
+      "audited_total_ply": 17,
+      "audited_nodes": 145,
+      "v155_horizon": 11,
+      "v155_answer": "TRUE",
+      "v155_states": 842,
+      "v155_sec": 0.0074
+    },
+    {
+      "orbit": "E5",
+      "cert_file": "v294/upper_w31_certs/orbit_E5/o_E5_WB2_BH9_W_E7.json",
+      "moves": [
+        "H8",
+        "E5",
+        "G9",
+        "B2",
+        "H9",
+        "E7"
+      ],
+      "audited_max_ply": 11,
+      "audited_total_ply": 17,
+      "audited_nodes": 22,
+      "v155_horizon": 11,
+      "v155_answer": "TRUE",
+      "v155_states": 260,
+      "v155_sec": 0.0025
+    },
+    {
+      "orbit": "G5",
+      "cert_file": "v294/upper_w31_certs/orbit_G5/o_G5_WD2_BH9_W_D7.json",
+      "moves": [
+        "H8",
+        "G5",
+        "I9",
+        "D2",
+        "H9",
+        "D7"
+      ],
+      "audited_max_ply": 11,
+      "audited_total_ply": 17,
+      "audited_nodes": 149,
+      "v155_horizon": 11,
+      "v155_answer": "TRUE",
+      "v155_states": 7642,
+      "v155_sec": 0.0484
+    },
+    {
+      "orbit": "H6",
+      "cert_file": "v294/upper_w31_certs/orbit_H6/o_H6_WD10_BH9_W_E9.json",
+      "moves": [
+        "H8",
+        "H6",
+        "I9",
+        "D10",
+        "H9",
+        "E9"
+      ],
+      "audited_max_ply": 11,
+      "audited_total_ply": 17,
+      "audited_nodes": 291,
+      "v155_horizon": 11,
+      "v155_answer": "TRUE",
+      "v155_states": 171463,
+      "v155_sec": 0.9807
+    },
+    {
+      "orbit": "F6",
+      "cert_file": "v294/upper_w31_certs/orbit_F6/o_F6_WC3_BH9_W_E11.json",
+      "moves": [
+        "H8",
+        "F6",
+        "I9",
+        "C3",
+        "H9",
+        "E11"
+      ],
+      "audited_max_ply": 11,
+      "audited_total_ply": 17,
+      "audited_nodes": 240,
+      "v155_horizon": 11,
+      "v155_answer": "TRUE",
+      "v155_states": 1071,
+      "v155_sec": 0.0112
+    },
+    {
+      "orbit": "G6",
+      "cert_file": "v294/upper_w31_certs/orbit_G6/o_G6_WC10_BH9_W_E11.json",
+      "moves": [
+        "H8",
+        "G6",
+        "I9",
+        "C10",
+        "H9",
+        "E11"
+      ],
+      "audited_max_ply": 11,
+      "audited_total_ply": 17,
+      "audited_nodes": 127,
+      "v155_horizon": 11,
+      "v155_answer": "TRUE",
+      "v155_states": 10554,
+      "v155_sec": 0.0575
+    },
+    {
+      "orbit": "Direct_H7_G7",
+      "cert_file": "v295/boss_certs/Direct_H7_G7_W33/sub_W4_E10/Direct_H7_G7_W4E10_B5G8_W_G10.json",
+      "moves": [
+        "H8",
+        "H7",
+        "G7",
+        "E10",
+        "G8",
+        "G10"
+      ],
+      "audited_max_ply": 11,
+      "audited_total_ply": 17,
+      "audited_nodes": 289,
+      "v155_horizon": 11,
+      "v155_answer": "TRUE",
+      "v155_states": 1770,
+      "v155_sec": 0.0172
+    },
+    {
+      "orbit": "Direct_H7_G7",
+      "cert_file": "v295/boss_certs/Direct_H7_G7_W33/sub_W4_E5/Direct_H7_G7_W4E5_B5G9_W_G11.json",
+      "moves": [
+        "H8",
+        "H7",
+        "G7",
+        "E5",
+        "G9",
+        "G11"
+      ],
+      "audited_max_ply": 9,
+      "audited_total_ply": 15,
+      "audited_nodes": 28,
+      "v155_horizon": 9,
+      "v155_answer": "TRUE",
+      "v155_states": 9979,
+      "v155_sec": 0.0635
+    },
+    {
+      "orbit": "Direct_H7_G7",
+      "cert_file": "v295/boss_certs/Direct_H7_G7_W33/sub_W4_E6/Direct_H7_G7_W4E6_B5I9_WF6_BI8_W_H10.json",
+      "moves": [
+        "H8",
+        "H7",
+        "G7",
+        "E6",
+        "I9",
+        "F6",
+        "I8",
+        "H10"
+      ],
+      "audited_max_ply": 11,
+      "audited_total_ply": 19,
+      "audited_nodes": 61,
+      "v155_horizon": 11,
+      "v155_answer": "TRUE",
+      "v155_states": 7423,
+      "v155_sec": 0.0668
+    },
+    {
+      "orbit": "Direct_H7_G7",
+      "cert_file": "v295/boss_certs/Direct_H7_G7_W33/sub_W4_E6/Direct_H7_G7_W4E6_B5I9_WJ10_BI7_W_L3.json",
+      "moves": [
+        "H8",
+        "H7",
+        "G7",
+        "E6",
+        "I9",
+        "J10",
+        "I7",
+        "L3"
+      ],
+      "audited_max_ply": 9,
+      "audited_total_ply": 17,
+      "audited_nodes": 27,
+      "v155_horizon": 9,
+      "v155_answer": "TRUE",
+      "v155_states": 11849,
+      "v155_sec": 0.075
+    },
+    {
+      "orbit": "Slant_G7_I7",
+      "cert_file": "v295/boss_certs/Slant_G7_I7_W33/sub_W4_D10/Slant_G7_I7_W4D10_B5H6_W_I4.json",
+      "moves": [
+        "H8",
+        "G7",
+        "I7",
+        "D10",
+        "H6",
+        "I4"
+      ],
+      "audited_max_ply": 9,
+      "audited_total_ply": 15,
+      "audited_nodes": 49,
+      "v155_horizon": 9,
+      "v155_answer": "TRUE",
+      "v155_states": 12898,
+      "v155_sec": 0.0862
+    },
+    {
+      "orbit": "Slant_G7_I7",
+      "cert_file": "v295/boss_certs/Slant_G7_I7_W33/sub_W4_D10/Slant_G7_I7_W4D10_B5H6_W_K5.json",
+      "moves": [
+        "H8",
+        "G7",
+        "I7",
+        "D10",
+        "H6",
+        "K5"
+      ],
+      "audited_max_ply": 11,
+      "audited_total_ply": 17,
+      "audited_nodes": 82,
+      "v155_horizon": 11,
+      "v155_answer": "TRUE",
+      "v155_states": 250171,
+      "v155_sec": 1.9449
+    },
+    {
+      "orbit": "Slant_G7_I7",
+      "cert_file": "v295/boss_certs/Slant_G7_I7_W33/sub_W4_D7/Slant_G7_I7_W4D7_B5I8_W_E5.json",
+      "moves": [
+        "H8",
+        "G7",
+        "I7",
+        "D7",
+        "I8",
+        "E5"
+      ],
+      "audited_max_ply": 11,
+      "audited_total_ply": 17,
+      "audited_nodes": 188,
+      "v155_horizon": 11,
+      "v155_answer": "TRUE",
+      "v155_states": 3725,
+      "v155_sec": 0.0301
+    },
+    {
+      "orbit": "Slant_G7_I7",
+      "cert_file": "v295/boss_certs/Slant_G7_I7_W33/sub_W4_D7/Slant_G7_I7_W4D7_B5I8_W_H5.json",
+      "moves": [
+        "H8",
+        "G7",
+        "I7",
+        "D7",
+        "I8",
+        "H5"
+      ],
+      "audited_max_ply": 11,
+      "audited_total_ply": 17,
+      "audited_nodes": 227,
+      "v155_horizon": 11,
+      "v155_answer": "TRUE",
+      "v155_states": 8250,
+      "v155_sec": 0.0453
+    }
+  ]
+}

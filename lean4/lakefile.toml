@@ -1,0 +1,10 @@
+name = "gomoku15"
+version = "1.0.0"
+defaultTargets = ["Gomoku", "gomoku_lean_checker"]
+
+[[lean_lib]]
+name = "Gomoku"
+
+[[lean_exe]]
+name = "gomoku_lean_checker"
+root = "Main"

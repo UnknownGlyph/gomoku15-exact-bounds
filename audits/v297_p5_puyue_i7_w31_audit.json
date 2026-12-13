@@ -1,0 +1,650 @@
+{
+  "theorem": "P5_Puyue_I7 (H8, G7, I8, J8, I7) + W6=G9 => W31 = FALSE (worst-case win >= 33 ply)",
+  "PASS": true,
+  "target_ply": 31,
+  "v292_cpp_sha256": "dc2f330b5d755b145a7d0a87a48f532c9b47c3572ff5bc7b2b8a78d690bdf860",
+  "v155_cpp_sha256": "e87c281cf8e1426e611de41e7c8d204f069fb09f5d5d6374686ae988ad78bbe3",
+  "facts_total_lines": 6490,
+  "rejected_timeout": 392,
+  "rejected_true": 31,
+  "used_unique_false_facts": 6062,
+  "audited_tree_nodes": 4796,
+  "max_ply_expanded": 15,
+  "kind_counts": {
+    "FULL_B_M9": 71,
+    "W_BRANCH": 245,
+    "LEAF_FALSE": 4476,
+    "F2": 4
+  },
+  "total_states_v292": 1169745369,
+  "total_es_v292": 408582083,
+  "v155_passed": 16,
+  "v155_total": 16,
+  "v155_details": [
+    {
+      "kind": "LEAF",
+      "bset": [
+        "G5",
+        "H8",
+        "I7",
+        "I8",
+        "J7",
+        "K6",
+        "K7",
+        "L8"
+      ],
+      "wset": [
+        "G7",
+        "G9",
+        "I6",
+        "J8",
+        "K8",
+        "L5",
+        "L7"
+      ],
+      "moves": [
+        "G5",
+        "G7",
+        "H8",
+        "G9",
+        "I7",
+        "I6",
+        "I8",
+        "J8",
+        "J7",
+        "K8",
+        "K6",
+        "L5",
+        "K7",
+        "L7",
+        "L8"
+      ],
+      "turn": 2,
+      "horizon": 16,
+      "v292_states": 378,
+      "v155_answer": "FALSE",
+      "v155_states": 749,
+      "v155_seconds": 0.0102,
+      "match": true
+    },
+    {
+      "kind": "LEAF",
+      "bset": [
+        "H8",
+        "H9",
+        "I7",
+        "I8",
+        "J7",
+        "K6",
+        "K7",
+        "L8"
+      ],
+      "wset": [
+        "G7",
+        "G9",
+        "I6",
+        "J8",
+        "K8",
+        "L5",
+        "L7"
+      ],
+      "moves": [
+        "H8",
+        "G7",
+        "H9",
+        "G9",
+        "I7",
+        "I6",
+        "I8",
+        "J8",
+        "J7",
+        "K8",
+        "K6",
+        "L5",
+        "K7",
+        "L7",
+        "L8"
+      ],
+      "turn": 2,
+      "horizon": 16,
+      "v292_states": 387,
+      "v155_answer": "FALSE",
+      "v155_states": 1562,
+      "v155_seconds": 0.0198289,
+      "match": true
+    },
+    {
+      "kind": "LEAF",
+      "bset": [
+        "F7",
+        "G6",
+        "H8",
+        "I7",
+        "I8",
+        "J7",
+        "J9"
+      ],
+      "wset": [
+        "G7",
+        "G9",
+        "H5",
+        "H7",
+        "H9",
+        "I6",
+        "J8"
+      ],
+      "moves": [
+        "F7",
+        "G7",
+        "G6",
+        "G9",
+        "H8",
+        "H5",
+        "I7",
+        "H7",
+        "I8",
+        "H9",
+        "J7",
+        "I6",
+        "J9",
+        "J8"
+      ],
+      "turn": 1,
+      "horizon": 17,
+      "v292_states": 23868,
+      "v155_answer": "FALSE",
+      "v155_states": 74059,
+      "v155_seconds": 0.951443,
+      "match": true
+    },
+    {
+      "kind": "LEAF",
+      "bset": [
+        "E5",
+        "G6",
+        "G8",
+        "H8",
+        "H9",
+        "I7",
+        "I8"
+      ],
+      "wset": [
+        "E8",
+        "F7",
+        "G7",
+        "G9",
+        "H7",
+        "I6",
+        "J8"
+      ],
+      "moves": [
+        "E5",
+        "E8",
+        "G6",
+        "F7",
+        "G8",
+        "G7",
+        "H8",
+        "G9",
+        "H9",
+        "H7",
+        "I7",
+        "I6",
+        "I8",
+        "J8"
+      ],
+      "turn": 1,
+      "horizon": 17,
+      "v292_states": 165584,
+      "v155_answer": "FALSE",
+      "v155_states": 334191,
+      "v155_seconds": 3.75187,
+      "match": true
+    },
+    {
+      "kind": "LEAF",
+      "bset": [
+        "F7",
+        "G6",
+        "H6",
+        "H8",
+        "I7",
+        "I8",
+        "J9"
+      ],
+      "wset": [
+        "G7",
+        "G9",
+        "H5",
+        "H7",
+        "I6",
+        "J8"
+      ],
+      "moves": [
+        "F7",
+        "G7",
+        "G6",
+        "G9",
+        "H6",
+        "H5",
+        "H8",
+        "H7",
+        "I7",
+        "I6",
+        "I8",
+        "J8",
+        "J9"
+      ],
+      "turn": 2,
+      "horizon": 18,
+      "v292_states": 37,
+      "v155_answer": "FALSE",
+      "v155_states": 51,
+      "v155_seconds": 0.001718,
+      "match": true
+    },
+    {
+      "kind": "LEAF",
+      "bset": [
+        "F7",
+        "G6",
+        "H8",
+        "I3",
+        "I7",
+        "I8",
+        "J9"
+      ],
+      "wset": [
+        "G7",
+        "G9",
+        "H5",
+        "H7",
+        "I6",
+        "J8"
+      ],
+      "moves": [
+        "F7",
+        "G7",
+        "G6",
+        "G9",
+        "H8",
+        "H5",
+        "I3",
+        "H7",
+        "I7",
+        "I6",
+        "I8",
+        "J8",
+        "J9"
+      ],
+      "turn": 2,
+      "horizon": 18,
+      "v292_states": 45,
+      "v155_answer": "FALSE",
+      "v155_states": 62,
+      "v155_seconds": 0.0015971,
+      "match": true
+    },
+    {
+      "kind": "LEAF",
+      "bset": [
+        "G6",
+        "H11",
+        "H8",
+        "I7",
+        "I8",
+        "J10"
+      ],
+      "wset": [
+        "G7",
+        "G9",
+        "I6",
+        "I9",
+        "J8",
+        "J9"
+      ],
+      "moves": [
+        "G6",
+        "G7",
+        "H11",
+        "G9",
+        "H8",
+        "I6",
+        "I7",
+        "I9",
+        "I8",
+        "J8",
+        "J10",
+        "J9"
+      ],
+      "turn": 1,
+      "horizon": 19,
+      "v292_states": 166,
+      "v155_answer": "FALSE",
+      "v155_states": 252,
+      "v155_seconds": 0.0055764,
+      "match": true
+    },
+    {
+      "kind": "LEAF",
+      "bset": [
+        "G6",
+        "H8",
+        "I7",
+        "I8",
+        "K7",
+        "L7"
+      ],
+      "wset": [
+        "G7",
+        "G9",
+        "H7",
+        "H9",
+        "I6",
+        "J8"
+      ],
+      "moves": [
+        "G6",
+        "G7",
+        "H8",
+        "G9",
+        "I7",
+        "H7",
+        "I8",
+        "H9",
+        "K7",
+        "I6",
+        "L7",
+        "J8"
+      ],
+      "turn": 1,
+      "horizon": 19,
+      "v292_states": 27795,
+      "v155_answer": "FALSE",
+      "v155_states": 56424,
+      "v155_seconds": 0.742,
+      "match": true
+    },
+    {
+      "kind": "LEAF",
+      "bset": [
+        "E5",
+        "G8",
+        "H10",
+        "H8",
+        "I7",
+        "I8"
+      ],
+      "wset": [
+        "F8",
+        "G7",
+        "G9",
+        "H9",
+        "J8"
+      ],
+      "moves": [
+        "E5",
+        "F8",
+        "G8",
+        "G7",
+        "H10",
+        "G9",
+        "H8",
+        "H9",
+        "I7",
+        "J8",
+        "I8"
+      ],
+      "turn": 2,
+      "horizon": 20,
+      "v292_states": 1,
+      "v155_answer": "FALSE",
+      "v155_states": 2,
+      "v155_seconds": 0.0002033,
+      "match": true
+    },
+    {
+      "kind": "LEAF",
+      "bset": [
+        "F5",
+        "G8",
+        "H10",
+        "H8",
+        "I7",
+        "I8"
+      ],
+      "wset": [
+        "F8",
+        "G7",
+        "G9",
+        "H9",
+        "J8"
+      ],
+      "moves": [
+        "F5",
+        "F8",
+        "G8",
+        "G7",
+        "H10",
+        "G9",
+        "H8",
+        "H9",
+        "I7",
+        "J8",
+        "I8"
+      ],
+      "turn": 2,
+      "horizon": 20,
+      "v292_states": 1,
+      "v155_answer": "FALSE",
+      "v155_states": 2,
+      "v155_seconds": 0.0001489,
+      "match": true
+    },
+    {
+      "kind": "LEAF",
+      "bset": [
+        "H6",
+        "H8",
+        "H9",
+        "I7",
+        "I8"
+      ],
+      "wset": [
+        "G10",
+        "G7",
+        "G9",
+        "H10",
+        "J8"
+      ],
+      "moves": [
+        "H6",
+        "G10",
+        "H8",
+        "G7",
+        "H9",
+        "G9",
+        "I7",
+        "H10",
+        "I8",
+        "J8"
+      ],
+      "turn": 1,
+      "horizon": 21,
+      "v292_states": 7162,
+      "v155_answer": "FALSE",
+      "v155_states": 18370,
+      "v155_seconds": 0.241924,
+      "match": true
+    },
+    {
+      "kind": "LEAF",
+      "bset": [
+        "F9",
+        "H8",
+        "I7",
+        "I8",
+        "I9"
+      ],
+      "wset": [
+        "G6",
+        "G7",
+        "G9",
+        "I6",
+        "J8"
+      ],
+      "moves": [
+        "F9",
+        "G6",
+        "H8",
+        "G7",
+        "I7",
+        "G9",
+        "I8",
+        "I6",
+        "I9",
+        "J8"
+      ],
+      "turn": 1,
+      "horizon": 21,
+      "v292_states": 8265,
+      "v155_answer": "FALSE",
+      "v155_states": 27787,
+      "v155_seconds": 0.470682,
+      "match": true
+    },
+    {
+      "kind": "LEAF",
+      "bset": [
+        "H8",
+        "I5",
+        "I7",
+        "I8",
+        "J3"
+      ],
+      "wset": [
+        "G7",
+        "G9",
+        "I6",
+        "J8"
+      ],
+      "moves": [
+        "H8",
+        "G7",
+        "I5",
+        "G9",
+        "I7",
+        "I6",
+        "I8",
+        "J8",
+        "J3"
+      ],
+      "turn": 2,
+      "horizon": 22,
+      "v292_states": 59,
+      "v155_answer": "FALSE",
+      "v155_states": 112,
+      "v155_seconds": 0.0045794,
+      "match": true
+    },
+    {
+      "kind": "LEAF",
+      "bset": [
+        "F12",
+        "G10",
+        "H8",
+        "I7",
+        "I8"
+      ],
+      "wset": [
+        "G7",
+        "G9",
+        "H9",
+        "J8"
+      ],
+      "moves": [
+        "F12",
+        "G7",
+        "G10",
+        "G9",
+        "H8",
+        "H9",
+        "I7",
+        "J8",
+        "I8"
+      ],
+      "turn": 2,
+      "horizon": 22,
+      "v292_states": 64,
+      "v155_answer": "FALSE",
+      "v155_states": 83,
+      "v155_seconds": 0.0040774,
+      "match": true
+    },
+    {
+      "kind": "LEAF",
+      "bset": [
+        "F8",
+        "H8",
+        "I7",
+        "I8"
+      ],
+      "wset": [
+        "G7",
+        "G8",
+        "G9",
+        "J8"
+      ],
+      "moves": [
+        "F8",
+        "G7",
+        "H8",
+        "G8",
+        "I7",
+        "G9",
+        "I8",
+        "J8"
+      ],
+      "turn": 1,
+      "horizon": 23,
+      "v292_states": 38712,
+      "v155_answer": "FALSE",
+      "v155_states": 72731,
+      "v155_seconds": 0.913333,
+      "match": true
+    },
+    {
+      "kind": "LEAF",
+      "bset": [
+        "H8",
+        "I11",
+        "I7",
+        "I8"
+      ],
+      "wset": [
+        "G7",
+        "G8",
+        "G9",
+        "J8"
+      ],
+      "moves": [
+        "H8",
+        "G7",
+        "I11",
+        "G8",
+        "I7",
+        "G9",
+        "I8",
+        "J8"
+      ],
+      "turn": 1,
+      "horizon": 23,
+      "v292_states": 76192,
+      "v155_answer": "FALSE",
+      "v155_states": 180394,
+      "v155_seconds": 1.84269,
+      "match": true
+    }
+  ],
+  "audit_wall_sec": 4.01
+}
