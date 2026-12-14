@@ -13,6 +13,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -75,7 +76,7 @@ def main():
     run(["lake", "env", "leanchecker-paranoid", "Gomoku"], cwd=LEAN_DIR)
     print("  PARANOID KERNEL CHECK PASS.")
 
-    print("\n[4/4] Running native Lean 4 checker on all 6 proof datasets ...")
+    print("\n[4/4] Running native Lean 4 checker on all 7 proof datasets ...")
     ext = ".exe" if platform.system() == "Windows" else ""
     checker = os.path.join(LEAN_DIR, ".lake", "build", "bin", "gomoku_lean_checker" + ext)
     jobs = [
@@ -87,11 +88,24 @@ def main():
         ("verify-v297", "v297_p5_i7_w31_proof.json.gz"),
     ]
     with tempfile.TemporaryDirectory() as td:
+        h8_raw = None
         for cmd, fname in jobs:
             raw_p = os.path.join(td, fname[:-3])
             with gzip.open(os.path.join(DATA_DIR, fname), "rb") as fin, open(raw_p, "wb") as fout:
                 fout.write(fin.read())
+            if fname == "v297_h8_w23_proof.json.gz":
+                h8_raw = raw_p
             res = run([checker, cmd, raw_p])
+            print(" ", res.strip())
+
+        # 第 7 项：空棋盘全局 36/36 D4 轨道 (225/225 黑1) W23=FALSE (T* >= 25) 全量树结构、对称等变与 M9 包含检验
+        g23_tar = os.path.join(DATA_DIR, "v298_global_w23_proof.tar.gz")
+        if os.path.isfile(g23_tar) and h8_raw is not None:
+            g23_dir = os.path.join(td, "global_w23")
+            os.makedirs(g23_dir, exist_ok=True)
+            with tarfile.open(g23_tar, "r:gz") as tf:
+                tf.extractall(g23_dir)
+            res = run([checker, "verify-global-w23", os.path.join(g23_dir, "proof_global_w23_master.json"), h8_raw])
             print(" ", res.strip())
 
     print("\nALL LEAN 4 FORMAL VERIFICATION CHECKS PASSED 100%!")

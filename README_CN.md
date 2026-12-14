@@ -1,6 +1,6 @@
 # gomoku15-exact-bounds
 
-[English README](./README.md) · [端到端 Lean 4 认证报告](./docs/E2E_LEAN4_CERTIFICATION_REPORT.md) · [V295 上界报告](./docs/V295_EMPTY_BOARD_W33_REPORT.md) · [V297 双边报告](./docs/V297_BILATERAL_PROOF_REPORT.md) · [密码学时间戳证明](./timestamps/VERIFY_TIMESTAMP.md)
+[English README](./README.md) · [V298 全局 $T^* \ge 25$ 报告](./docs/V298_GLOBAL_W25_LOWER_BOUND_REPORT.md) · [端到端 Lean 4 认证报告](./docs/E2E_LEAN4_CERTIFICATION_REPORT.md) · [V295 上界报告](./docs/V295_EMPTY_BOARD_W33_REPORT.md) · [V297 双边报告](./docs/V297_BILATERAL_PROOF_REPORT.md) · [密码学时间戳证明](./timestamps/VERIFY_TIMESTAMP.md)
 
 **15×15 无禁手自由五子棋（Freestyle Gomoku）**（黑先交替落子、首次连成 $\ge 5$ 子即胜、无禁手、手数自空棋盘起计）的双边精确手数界计算机辅助证明、Lean 4 零 `sorry` 健全性形式化库与确定性对弈引擎。
 
@@ -14,12 +14,12 @@
 | :--- | :--- | :--- | :--- | :--- |
 | 空棋盘全局上界（Lean 4 端到端全盘认证） | $T^* \le 33$（`34/35` 轨 $\le 31$） | `35/35` $D_4$ 轨（`224/224` 白 2），`34/35` 轨 $\le 31$（`220/224`），外四圈 26 轨 $\le 27$；`91,328` 份树、`17,699,833` `WinCert` 节点、`3,231` M18 门控 | **单二进制 Lean 4 全盘端到端认证 `PASS`**（`375.51s`，`fastCheckFull35Orbits_sound`） | [`e2e_full35_lean4_audit.json`](./audits/e2e_full35_lean4_audit.json) |
 | 空棋盘历史参考归档（V295 / V296） | $T^* \le 33$ / `34/35` $\le 31$ | `V295` `63,023` 树（`26,539,508` 节点）；`V296` 直止 `222/222`、浦月 `221/222`（仅余 `W4=J8`），`84,960` 树（`27,578,529` 节点） | 零信任审计 `PASS`；`V155` `308/308` & `328/328` 一致 | [`v295_full35_w33_total_audit.json`](./audits/v295_full35_w33_total_audit.json) |
-| 空棋盘全局下界 | $T^* \ge 23$ | `225/225` 黑 1，`50,175/50,175` 三手根（$W_{21}=\mathrm{FALSE}$） | 零递归全盘审计 `PASS`（`V290`） | [`V297_BILATERAL_PROOF_REPORT.md`](./docs/V297_BILATERAL_PROOF_REPORT.md) |
+| 空棋盘全局下界（**新突破 `V298`**） | **$T^* \ge 25$** | **`36/36`** $D_4$ 轨（**`225/225`** 黑 1，`32` 树 + `H8`），`109,312` 条 `FALSE` 事实，**`277.84 亿`** 状态（7945HX 实测 `321 万 st/s`） | 零信任审计 `PASS`；`V292` **`150/150`** & `V155` **`81/81`** 零分歧；Lean 4 `verify-global-w23`（`2.17s`，`122,265` 节点） | [`v298_global_w23_audit.json`](./audits/v298_global_w23_audit.json) |
 | 天元开局 $B_1=\mathrm{H8}$ | $T^*(\mathrm{H8}) \ge 25$ | `118/118` 镜像轨（`223/223` 黑 3，`W2=H7`），`3,147` 事实，`1,009,462,000` 状态 | 零信任审计；`V155` `16/16`；Lean 结构/M9 核验 `3,413` 节点 | [`v297_h8_w23_audit.json`](./audits/v297_h8_w23_audit.json) |
 | 浦月 `P5_I7` + `W6=G9` ($W_{29}$) | $T(S) \ge 31$ | `219/219` 黑 7，`1,096` 事实，`271,767,707` 状态 | 零信任审计；`V155` `16/16`；Lean 结构/M9 核验 `1,221` 节点 | [`v297_p5_puyue_i7_w29_audit.json`](./audits/v297_p5_puyue_i7_w29_audit.json) |
 | 浦月 `P5_I7` + `W6=G9` ($W_{31}$) | $T(S) \ge 33$ | `219/219` 黑 7，`6,062` 事实，`1,169,745,369` 状态（`1259.2s`） | 零信任审计；`V155` `16/16`；Lean 结构/M9 核验 `6,521` 节点 | [`v297_p5_puyue_i7_w31_audit.json`](./audits/v297_p5_puyue_i7_w31_audit.json) |
 
-- **当前无条件严格区间**：全盘 $23 \le T^* \le 33$，天元 $25 \le T^*(\mathrm{H8}) \le 33$；不可变 `V155` 累计交叉复核 `376 / 376` 零分歧。
+- **当前无条件严格区间**：全盘 **$25 \le T^* \le 33$**（由 `[23, 33]` 推进至 `[25, 33]`），天元 $25 \le T^*(\mathrm{H8}) \le 33$；不可变 `V155` 累计交叉复核 **`457 / 457`** 零分歧（叠加独立 `V292` `150 / 150` 零分歧）。
 - **逻辑边界说明**：全局 $T^* \le 33$（由斜止 `B3=I7` 路线给出）与固定分支 $S=(\mathrm{H8,G7,I8,J8,I7,G9})$ 的 $T(S) \ge 33$ 不能直接推出 $T(S)=33$；确定 $T(S)$ 精确值需单独为 $S$ 构造上界树。空棋盘全局白方 31 手不败（$T^* \ge 33$）仍为开放问题。
 
 ---
@@ -38,16 +38,17 @@
 | `verify-win-certs` / `verify-win-list` | 调用已证健全的 `Gomoku.fastCheckWinCert` 校验全部 8 类节点；内置 `500/500` 份样本（`32,647` 节点，`0.85s`） | 样本/外部目录批跑模式 |
 | `verify-def-certs` | 调用已证健全的 `Gomoku.checkDefCert` 校验显式反证树（内置 `6/6` 涵盖全部 6 类构造子含全盘 221 格 `bAll` + `m9Superset`） | 样本级显式 `DefCert` |
 | `verify-v297` | 全部 3 份 `V297` 树结构（`11,155` 节点）、无重叠、手数守恒、全空位/镜像轨覆盖与 M9 超集包含关系 | `LEAF_FALSE` 博弈真值未由 `checkDefCert` 重算，依赖单源码 `V292` + `V155` 双引擎复核 |
+| `verify-global-w23` | **空棋盘全局 $T^* \ge 25$**（`36/36` $D_4$ 轨 = `225/225` 黑 1，`32` 树 + `H8`，`122,265` 节点，`32,522` M9 超集）全树结构、对称等变、全 `B3`/空位覆盖与 M9 包含（内置 `2.50 MB` 包 `2.17s` 验通） | `LEAF_FALSE` / `M9_FAR_SUPERSET_FALSE` 博弈真值未由 `checkDefCert` 重算，依赖 `V298` (`SHA256` 锁定) + `V292` (`150/150`) + `V155` (`81/81`) 三引擎复核 |
 
 ---
 
 ## 复现与运行
 
 ```bash
-python tests/verify_lean4.py                      # Lean 4 编译 + 17 条主定理公理审计 + paranoid + 6 大数据集校验
+python tests/verify_lean4.py                      # Lean 4 编译 + 17 条主定理公理审计 + paranoid + 7 大数据集校验 (含全局 36 轨 T*>=25)
 # 从 Release v1.1.0 下载全量 35/35 轨端到端证书包 (31.57 MB, SHA256: 7cd81deec98255c76ecf22c79fccf36ebccf5b26a368350bcbcebbad3cb6a4b2)
 python verify_zenodo_bundle.py                    # 一键端到端校验全盘 35/35 轨 (91,328 树 / 17,699,833 节点)
-python engine/build_engines.py                    # 编译 3 个纯 C++17 确定性求解器到 engine/bin/
+python engine/build_engines.py                    # 编译 4 个纯 C++ 确定性求解器 (V292/V295/V296/V298) 到 engine/bin/
 python tests/run_all_tests.py                     # 41 局全 35 轨黑 33 必胜 + 白方已证 23/31 手压测
 python app/play_gomoku.py --web --port 8765       # 启动本地 Web 棋盘 UI (http://127.0.0.1:8765/)
 python app/play_gomoku.py --cli --mode black33    # 终端对弈: black33 | white_p5_w31 | white_h8_w23 | white_w31

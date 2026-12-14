@@ -1,0 +1,455 @@
+{
+  "theorem": "Empty-board 15x15 Freestyle Gomoku Unconditional Global Lower Bound: W23(empty) = FALSE (T* >= 25 ply)",
+  "PASS": true,
+  "covered_d4_orbits": 36,
+  "covered_empty_board_b1_squares": 225,
+  "h8_center_orbit_audit_ref": "audits/h8_w23_audit.json (118/118 mirror orbits, 223/223 B3)",
+  "v298_cpp_sha256": "147970ffcd4bae6b30cb55e8b13541cb16623d1c497114fd7d5dd4c46fbb10b7",
+  "v292_cpp_sha256": "dc2f330b5d755b145a7d0a87a48f532c9b47c3572ff5bc7b2b8a78d690bdf860",
+  "v155_exe_sha256": "4481d5713bbad5576d81967b0125afc78800e88669b8a64705859989c68abf85",
+  "facts_total_lines": 174507,
+  "rejected_timeout": 13749,
+  "rejected_true": 3103,
+  "rejected_sha_mismatch": 0,
+  "used_unique_false_facts_v298": 106165,
+  "audited_tree_nodes_packs": 87173,
+  "max_ply_expanded": 11,
+  "kind_counts": {
+    "W_BRANCH": 4517,
+    "LEAF_FALSE": 81427,
+    "FULL_B_M9": 1228,
+    "F2": 1
+  },
+  "total_states_v298": 26774385931,
+  "total_es_v298": 8451825521,
+  "total_t11_v298": 2136601782,
+  "pack_summaries": [
+    {
+      "pack_name": "SOLO_H7_W2H8",
+      "b0": [
+        "H7"
+      ],
+      "sym": "MIRROR_X",
+      "d4_orbits": [
+        "H7"
+      ],
+      "b3_orbits_covered": 118,
+      "far_supersets": 21,
+      "near_orbit_proofs": 39
+    },
+    {
+      "pack_name": "AX_G7_A1",
+      "b0": [
+        "G7",
+        "O15"
+      ],
+      "sym": "MIRROR_D",
+      "d4_orbits": [
+        "A1",
+        "G7"
+      ],
+      "b3_orbits_covered": 117,
+      "far_supersets": 18,
+      "near_orbit_proofs": 50
+    },
+    {
+      "pack_name": "AX_H6_H1",
+      "b0": [
+        "H6",
+        "H15"
+      ],
+      "sym": "MIRROR_X",
+      "d4_orbits": [
+        "H1",
+        "H6"
+      ],
+      "b3_orbits_covered": 117,
+      "far_supersets": 14,
+      "near_orbit_proofs": 60
+    },
+    {
+      "pack_name": "AX_F6_B2",
+      "b0": [
+        "F6",
+        "N14"
+      ],
+      "sym": "MIRROR_D",
+      "d4_orbits": [
+        "B2",
+        "F6"
+      ],
+      "b3_orbits_covered": 117,
+      "far_supersets": 15,
+      "near_orbit_proofs": 59
+    },
+    {
+      "pack_name": "S1_H5",
+      "b0": [
+        "H5"
+      ],
+      "sym": "MIRROR_X",
+      "d4_orbits": [
+        "H5"
+      ],
+      "b3_orbits_covered": 118,
+      "far_supersets": 26,
+      "near_orbit_proofs": 33
+    },
+    {
+      "pack_name": "S1_E5",
+      "b0": [
+        "E5"
+      ],
+      "sym": "MIRROR_D",
+      "d4_orbits": [
+        "E5"
+      ],
+      "b3_orbits_covered": 118,
+      "far_supersets": 24,
+      "near_orbit_proofs": 37
+    },
+    {
+      "pack_name": "S1_H4",
+      "b0": [
+        "H4"
+      ],
+      "sym": "MIRROR_X",
+      "d4_orbits": [
+        "H4"
+      ],
+      "b3_orbits_covered": 118,
+      "far_supersets": 26,
+      "near_orbit_proofs": 33
+    },
+    {
+      "pack_name": "S1_D4",
+      "b0": [
+        "D4"
+      ],
+      "sym": "MIRROR_D",
+      "d4_orbits": [
+        "D4"
+      ],
+      "b3_orbits_covered": 118,
+      "far_supersets": 33,
+      "near_orbit_proofs": 24
+    },
+    {
+      "pack_name": "S1_H3",
+      "b0": [
+        "H3"
+      ],
+      "sym": "MIRROR_X",
+      "d4_orbits": [
+        "H3"
+      ],
+      "b3_orbits_covered": 118,
+      "far_supersets": 22,
+      "near_orbit_proofs": 43
+    },
+    {
+      "pack_name": "S1_C3",
+      "b0": [
+        "C3"
+      ],
+      "sym": "MIRROR_D",
+      "d4_orbits": [
+        "C3"
+      ],
+      "b3_orbits_covered": 118,
+      "far_supersets": 24,
+      "near_orbit_proofs": 41
+    },
+    {
+      "pack_name": "S1_H2",
+      "b0": [
+        "H2"
+      ],
+      "sym": "MIRROR_X",
+      "d4_orbits": [
+        "H2"
+      ],
+      "b3_orbits_covered": 118,
+      "far_supersets": 26,
+      "near_orbit_proofs": 37
+    },
+    {
+      "pack_name": "S1_G6",
+      "b0": [
+        "G6"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "G6"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 45,
+      "near_orbit_proofs": 66
+    },
+    {
+      "pack_name": "S1_G5",
+      "b0": [
+        "G5"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "G5"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 45,
+      "near_orbit_proofs": 63
+    },
+    {
+      "pack_name": "S1_F5",
+      "b0": [
+        "F5"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "F5"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 47,
+      "near_orbit_proofs": 58
+    },
+    {
+      "pack_name": "S1_G4",
+      "b0": [
+        "G4"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "G4"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 55,
+      "near_orbit_proofs": 66
+    },
+    {
+      "pack_name": "S1_F4",
+      "b0": [
+        "F4"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "F4"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 48,
+      "near_orbit_proofs": 58
+    },
+    {
+      "pack_name": "S1_E4",
+      "b0": [
+        "E4"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "E4"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 50,
+      "near_orbit_proofs": 77
+    },
+    {
+      "pack_name": "S1_G3",
+      "b0": [
+        "G3"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "G3"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 55,
+      "near_orbit_proofs": 57
+    },
+    {
+      "pack_name": "S1_F3",
+      "b0": [
+        "F3"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "F3"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 60,
+      "near_orbit_proofs": 52
+    },
+    {
+      "pack_name": "S1_E3",
+      "b0": [
+        "E3"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "E3"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 54,
+      "near_orbit_proofs": 49
+    },
+    {
+      "pack_name": "S1_D3",
+      "b0": [
+        "D3"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "D3"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 60,
+      "near_orbit_proofs": 43
+    },
+    {
+      "pack_name": "S1_G2",
+      "b0": [
+        "G2"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "G2"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 57,
+      "near_orbit_proofs": 44
+    },
+    {
+      "pack_name": "S1_F2",
+      "b0": [
+        "F2"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "F2"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 61,
+      "near_orbit_proofs": 49
+    },
+    {
+      "pack_name": "S1_E2",
+      "b0": [
+        "E2"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "E2"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 60,
+      "near_orbit_proofs": 53
+    },
+    {
+      "pack_name": "S1_D2",
+      "b0": [
+        "D2"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "D2"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 64,
+      "near_orbit_proofs": 40
+    },
+    {
+      "pack_name": "S1_C2",
+      "b0": [
+        "C2"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "C2"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 59,
+      "near_orbit_proofs": 51
+    },
+    {
+      "pack_name": "S1_G1",
+      "b0": [
+        "G1"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "G1"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 50,
+      "near_orbit_proofs": 47
+    },
+    {
+      "pack_name": "S1_F1",
+      "b0": [
+        "F1"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "F1"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 52,
+      "near_orbit_proofs": 41
+    },
+    {
+      "pack_name": "S1_E1",
+      "b0": [
+        "E1"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "E1"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 53,
+      "near_orbit_proofs": 52
+    },
+    {
+      "pack_name": "S1_D1",
+      "b0": [
+        "D1"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "D1"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 57,
+      "near_orbit_proofs": 44
+    },
+    {
+      "pack_name": "S1_C1",
+      "b0": [
+        "C1"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "C1"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 55,
+      "near_orbit_proofs": 41
+    },
+    {
+      "pack_name": "S1_B1",
+      "b0": [
+        "B1"
+      ],
+      "sym": "NONE",
+      "d4_orbits": [
+        "B1"
+      ],
+      "b3_orbits_covered": 223,
+      "far_supersets": 54,
+      "near_orbit_proofs": 42
+    }
+  ],
+  "v292_cross_check_passed": 150,
+  "v292_cross_check_total": 150,
+  "v155_cross_check_passed": 81,
+  "v155_cross_check_total": 81,
+  "audit_wall_sec": 134.24
+}

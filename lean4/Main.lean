@@ -731,6 +731,278 @@ def cmdVerifyV297 (path : String) : IO UInt32 := do
     | .ok msg => IO.println msg; return 0
     | .error e => IO.eprintln s!"LEAN4_V297_FAIL: {e}"; return 1
 
+/-- 泛化版下界反证树节点审计器（支持 `|B0| ≥ 1` 跨轨 M9 超集树，以剩余手数 `expRem` 精确守恒）。 -/
+partial def auditLowerNode (j : Json) (expB expW : List Coord) (expTurn expRem : Nat)
+    (st : V297Stats) : Except String V297Stats := do
+  let ntype ← (← j.getObjVal? "type").getStr?
+  let plyUsed := 23 - expRem
+  let st := { st with nodes := st.nodes + 1, maxDepth := max st.maxDepth plyUsed }
+  match ntype with
+  | "W5_WIN" => pure st
+  | "HORIZON_ZERO" =>
+    if expRem != 0 then throw s!"HORIZON_ZERO at rem={expRem}"
+    pure st
+  | "WD4" =>
+    if expTurn != 1 then throw s!"WD4 at turn {expTurn}"
+    pure st
+  | "LEAF_FALSE" =>
+    let h ← (← j.getObjVal? "horizon").getNat?
+    let turn ← (← j.getObjVal? "turn").getNat?
+    if turn != expTurn then throw s!"LEAF_FALSE turn mismatch: {turn} vs {expTurn}"
+    if h != expRem then throw s!"LEAF_FALSE rem mismatch: {h} != {expRem}"
+    let bS ← parseCoordArray (← j.getObjVal? "bset")
+    let wS ← parseCoordArray (← j.getObjVal? "wset")
+    checkDisjointLists bS wS
+    if bS.length + wS.length + h > 225 then
+      throw "LEAF_FALSE violates stoneCount + rem <= 225"
+    assertSubset expB bS "LEAF_FALSE bset"
+    assertSameSet expW wS "LEAF_FALSE wset"
+    pure { st with leaves := st.leaves + 1 }
+  | "W_BRANCH" =>
+    if expTurn != 2 then throw s!"W_BRANCH at turn {expTurn}"
+    if expRem == 0 then throw "W_BRANCH at rem=0"
+    let wMove ← parseSq (← (← j.getObjVal? "w_move").getStr?)
+    let bSet := mkStoneSet expB
+    let wSet := mkStoneSet expW
+    if !isEmptyCell bSet wSet wMove then
+      throw s!"W_BRANCH move {sqName wMove} is not empty!"
+    let ch ← j.getObjVal? "child"
+    auditLowerNode ch expB (wMove :: expW) 1 (expRem - 1) { st with wBranches := st.wBranches + 1 }
+  | "F1" | "F2" =>
+    if expTurn != 1 then throw s!"{ntype} at turn {expTurn}"
+    if expRem == 0 then throw s!"{ntype} at rem=0"
+    let h ← (← j.getObjVal? "horizon").getNat?
+    if h != expRem then throw s!"{ntype} rem mismatch: {h} != {expRem}"
+    let chObj ← (← j.getObjVal? "children").getObj?
+    let mut cur := { st with f2Nodes := st.f2Nodes + 1 }
+    let bSet := mkStoneSet expB
+    let wSet := mkStoneSet expW
+    for (bk, bv) in chObj.toList do
+      let bMove ← parseSq bk
+      if !isEmptyCell bSet wSet bMove then throw s!"{ntype} black move {bk} occupied"
+      cur ← auditLowerNode bv (bMove :: expB) expW 2 (expRem - 1) cur
+    pure cur
+  | "FULL_B_M9" =>
+    if expTurn != 1 then throw s!"FULL_B_M9 at turn {expTurn}"
+    if expRem == 0 then throw "FULL_B_M9 at rem=0"
+    let h ← (← j.getObjVal? "horizon").getNat?
+    if h != expRem then throw s!"FULL_B_M9 rem mismatch: {h} != {expRem}"
+    let bSet := mkStoneSet expB
+    let wSet := mkStoneSet expW
+    let mut covered : Array Bool := Array.replicate 225 false
+    let mut cur := { st with fullBM9 := st.fullBM9 + 1 }
+    if let Except.ok supArr := (j.getObjVal? "supersets" >>= Json.getArr?) then
+      for supJ in supArr do
+        let stype ← (← supJ.getObjVal? "type").getStr?
+        let extraB ← parseCoordArray (← supJ.getObjVal? "extra_b")
+        let supB ← parseCoordArray (← supJ.getObjVal? "bset")
+        let supW ← parseCoordArray (← supJ.getObjVal? "wset")
+        let sh ← (← supJ.getObjVal? "horizon").getNat?
+        checkDisjointLists supB supW
+        assertSubset expB supB "M9_SUPERSET base bset"
+        assertSubset extraB supB "M9_SUPERSET extra_b"
+        if supB.length + supW.length + sh > 225 then
+          throw "M9_SUPERSET violates stoneCount + rem <= 225"
+        if stype == "M9_SUPERSET_FALSE" then
+          if sh + 1 != expRem then throw s!"M9_SUPERSET_FALSE rem mismatch: {sh}+1 != {expRem}"
+          assertSameSet expW supW "M9_SUPERSET_FALSE wset"
+        else if stype == "M9_SUPERSET_W_FALSE" then
+          let wMove ← parseSq (← (← supJ.getObjVal? "w_move").getStr?)
+          if sh + 2 != expRem then throw s!"M9_SUPERSET_W_FALSE rem mismatch: {sh}+2 != {expRem}"
+          assertSameSet (wMove :: expW) supW "M9_SUPERSET_W_FALSE wset"
+        else
+          throw s!"Unknown superset type: {stype}"
+        for q in extraB do
+          covered := covered.set! q.val true
+        cur := { cur with nodes := cur.nodes + 1, m9Supersets := cur.m9Supersets + 1 }
+    let singlesObj ← (← j.getObjVal? "singles").getObj?
+    for (bk, bv) in singlesObj.toList do
+      let bMove ← parseSq bk
+      if !isEmptyCell bSet wSet bMove then throw s!"FULL_B_M9 single {bk} occupied"
+      covered := covered.set! bMove.val true
+      cur ← auditLowerNode bv (bMove :: expB) expW 2 (expRem - 1) cur
+    for q in List.finRange 225 do
+      if isEmptyCell bSet wSet q && !covered[q.val]! then
+        throw s!"FULL_B_M9 uncovered empty black move: {sqName q}"
+    pure cur
+  | other => throw s!"Unknown lower-bound node type: {other}"
+
+/-- D4 对称群下任意格点 `q` 的 36 轨道规范代表元（`0 ≤ y ≤ x ≤ 7`）。 -/
+def d4OrbRep36 (q : Coord) : Coord :=
+  let x := coordX q
+  let y := coordY q
+  let ax := if x ≤ 7 then x else 14 - x
+  let ay := if y ≤ 7 then y else 14 - y
+  let cx := max ax ay
+  let cy := min ax ay
+  have hcx : cx < 15 := by
+    have : ax ≤ 7 := by dsimp [ax]; split <;> omega
+    have : ay ≤ 7 := by dsimp [ay]; split <;> omega
+    dsimp [cx]; omega
+  have hcy : cy < 15 := by
+    have : ax ≤ 7 := by dsimp [ax]; split <;> omega
+    have : ay ≤ 7 := by dsimp [ay]; split <;> omega
+    dsimp [cy]; omega
+  mkCoord cx cy hcx hcy
+
+/-- 镜像反射函数（用于 `MIRROR_X`: `x -> 14-x` 与 `MIRROR_D`: `(x,y) -> (y,x)`）。 -/
+def symReflect (sym : String) (q : Coord) : Coord :=
+  let x := coordX q
+  let y := coordY q
+  have hx : x < 15 := Nat.mod_lt q.val (by decide)
+  have hy : y < 15 := Nat.div_lt_of_lt_mul (by omega)
+  if sym == "MIRROR_X" then
+    mkCoord (14 - x) y (by omega) hy
+  else if sym == "MIRROR_D" then
+    mkCoord y x hy hx
+  else
+    q
+
+def symCanonCoord (sym : String) (q : Coord) : Coord :=
+  let r := symReflect sym q
+  if q.val ≤ r.val then q else r
+
+/-- 命令 4：独立核验空棋盘全局无条件 $T^* \ge 25$ ($W_{23}(\varnothing)=\mathrm{FALSE}$) 全 36 轨道证明树（覆盖全盘 225/225 合法黑 1）。
+    注：明确区分信任边界——本命令由 Lean 4 核验 36/36 D4 轨道覆盖、对称等变、B3 全覆盖、M9 超集包含与手数守恒；
+    `LEAF_FALSE` 博弈真值由外部 SHA256 锁定 V298 + V292 + V155 交叉复核承担。 -/
+def cmdVerifyGlobalW23 (masterPath h8Path : String) : IO UInt32 := do
+  let masterTxt ← IO.FS.readFile masterPath
+  let h8Txt ← IO.FS.readFile h8Path
+  let baseDir := match (System.FilePath.mk masterPath).parent with
+    | some p => p.toString
+    | none => "."
+  match Json.parse masterTxt, Json.parse h8Txt with
+  | .error e, _ => IO.eprintln s!"LEAN4_GLOBAL_W23_FAIL: master JSON parse error: {e}"; return 1
+  | _, .error e => IO.eprintln s!"LEAN4_GLOBAL_W23_FAIL: h8 JSON parse error: {e}"; return 1
+  | .ok mJ, .ok h8J =>
+    let mut orbCov : Array Bool := Array.replicate 225 false
+    let mut totStats : V297Stats := {}
+    let mut totPacks := 0
+    -- 1. 校验 H8 天元轨道 (V297 定理 C, 223/223 B3)
+    let h8Check : Except String V297Stats := do
+      let h8 ← parseSq "H8"
+      let h7 ← parseSq "H7"
+      let deadline ← (← h8J.getObjVal? "target_ply").getNat?
+      if deadline != 23 then throw s!"H8 target_ply={deadline} != 23"
+      let orbObj ← (← h8J.getObjVal? "orbit_proofs").getObj?
+      let mut st : V297Stats := {}
+      let mut covered : Array Bool := Array.replicate 225 false
+      if let Except.ok farArr := (h8J.getObjVal? "far_supersets" >>= Json.getArr?) then
+        for fj in farArr do
+          let bS ← parseCoordArray (← fj.getObjVal? "bset")
+          let wS ← parseCoordArray (← fj.getObjVal? "wset")
+          let fh ← (← fj.getObjVal? "horizon").getNat?
+          checkDisjointLists bS wS
+          if fh != 19 then throw s!"H8 far_superset horizon {fh} != 19"
+          assertSubset [h8] bS "H8 far bset"
+          assertSubset [h7] wS "H8 far wset"
+          let covArr ← parseCoordArray (← fj.getObjVal? "covered_orbits")
+          let bSet := mkStoneSet bS
+          for q in covArr do
+            let mq := h8MirrorCanonical q
+            let refl := symReflect "MIRROR_X" mq
+            if !(bSet mq || bSet refl) then throw s!"H8 far_superset missing {sqName q}"
+            covered := covered.set! mq.val true
+          st := { st with nodes := st.nodes + 1, m9Supersets := st.m9Supersets + 1 }
+      for (bk, bv) in orbObj.toList do
+        let b3 ← parseSq bk
+        let mq := h8MirrorCanonical b3
+        covered := covered.set! mq.val true
+        st ← auditLowerNode bv [b3, h8] [h7] 2 20 st
+      for q in List.finRange 225 do
+        if q != h8 && q != h7 then
+          let mq := h8MirrorCanonical q
+          if !covered[mq.val]! then throw s!"H8 uncovered B3: {sqName q}"
+      pure st
+    match h8Check with
+    | .error e => IO.eprintln s!"LEAN4_GLOBAL_W23_FAIL (H8): {e}"; return 1
+    | .ok h8St =>
+      totStats := h8St
+      orbCov := orbCov.set! (d4OrbRep36 centerH8).val true
+
+    -- 2. 逐棵流式校验全部非天元跨轨/单轨树
+    let packsArr ← match (mJ.getObjVal? "packs" >>= Json.getArr?) with
+      | .ok a => pure a
+      | .error e => IO.eprintln s!"LEAN4_GLOBAL_W23_FAIL: missing packs: {e}"; return 1
+    for pJ in packsArr do
+      let relFile ← match (pJ.getObjVal? "tree_file" >>= Json.getStr?) with
+        | .ok s => pure s
+        | .error e => IO.eprintln s!"LEAN4_GLOBAL_W23_FAIL: bad tree_file: {e}"; return 1
+      let fullPath := joinRelPath baseDir relFile
+      let pTxt ← IO.FS.readFile fullPath
+      match Json.parse pTxt with
+      | .error e => IO.eprintln s!"LEAN4_GLOBAL_W23_FAIL: parse {fullPath}: {e}"; return 1
+      | .ok tJ =>
+        let chk : Except String (List Coord × V297Stats) := do
+          let b0 ← parseCoordArray (← tJ.getObjVal? "b0")
+          let w2 ← parseSq (← (← tJ.getObjVal? "w2").getStr?)
+          let sym ← (← tJ.getObjVal? "sym").getStr?
+          if b0.isEmpty then throw s!"Empty b0 in {relFile}"
+          checkDisjointLists b0 [w2]
+          -- 严格检验对称群等变条件
+          if sym == "MIRROR_X" || sym == "MIRROR_D" then
+            if symReflect sym w2 != w2 then throw s!"Asymmetric w2 in {relFile}"
+            let b0Set := mkStoneSet b0
+            for p in b0 do
+              if !b0Set (symReflect sym p) then throw s!"Asymmetric b0 in {relFile}"
+          let b0Set := mkStoneSet b0
+          let mut st := totStats
+          let mut covB3 : Array Bool := Array.replicate 225 false
+          if let Except.ok farArr := (tJ.getObjVal? "far_supersets" >>= Json.getArr?) then
+            for fj in farArr do
+              let bS ← parseCoordArray (← fj.getObjVal? "bset")
+              let wS ← parseCoordArray (← fj.getObjVal? "wset")
+              let fh ← (← fj.getObjVal? "horizon").getNat?
+              let ft ← (← fj.getObjVal? "turn").getNat?
+              if fh != 19 || ft != 1 then throw s!"Bad far_superset turn/h in {relFile}"
+              if wS.length != 2 then throw s!"Bad far_superset wset len in {relFile}"
+              checkDisjointLists bS wS
+              if bS.length + wS.length + fh > 225 then throw s!"stoneCount+rem > 225 in {relFile}"
+              assertSubset b0 bS s!"{relFile} far b0"
+              assertSubset [w2] wS s!"{relFile} far w2"
+              let covArr ← parseCoordArray (← fj.getObjVal? "covered_b3_orbits")
+              let bSSet := mkStoneSet bS
+              for q in covArr do
+                let cq := symCanonCoord sym q
+                let rq := symReflect sym cq
+                if !(bSSet cq || bSSet rq) then
+                  throw s!"{relFile} far_superset missing B3 {sqName q}"
+                covB3 := covB3.set! cq.val true
+              st := { st with nodes := st.nodes + 1, m9Supersets := st.m9Supersets + 1 }
+          let orbObj ← (← tJ.getObjVal? "orbit_proofs").getObj?
+          for (bk, bv) in orbObj.toList do
+            let b3 ← parseSq bk
+            if b0Set b3 || b3 == w2 then throw s!"{relFile} occupied B3 {bk}"
+            let cq := symCanonCoord sym b3
+            covB3 := covB3.set! cq.val true
+            st ← auditLowerNode bv (b3 :: b0) [w2] 2 20 st
+          for q in List.finRange 225 do
+            if !b0Set q && q != w2 then
+              let cq := symCanonCoord sym q
+              if !covB3[cq.val]! then
+                throw s!"{relFile} uncovered B3 square: {sqName q} (canon {sqName cq})"
+          pure (b0, st)
+        match chk with
+        | .error e => IO.eprintln s!"LEAN4_GLOBAL_W23_FAIL ({relFile}): {e}"; return 1
+        | .ok (b0, nextSt) =>
+          totStats := nextSt
+          totPacks := totPacks + 1
+          for p in b0 do
+            orbCov := orbCov.set! (d4OrbRep36 p).val true
+
+    -- 3. 终极校验：全盘 225/225 合法空盘黑 1 (36/36 D4 轨道) 100% 无遗漏覆盖！
+    let mut cov225 := 0
+    let mut uniqOrbs := 0
+    for q in List.finRange 225 do
+      let rep := d4OrbRep36 q
+      if !orbCov[rep.val]! then
+        IO.eprintln s!"LEAN4_GLOBAL_W23_FAIL: uncovered empty-board B1 square {sqName q} (orbit {sqName rep})"
+        return 1
+      cov225 := cov225 + 1
+      if q == rep then uniqOrbs := uniqOrbs + 1
+    IO.println s!"LEAN4_GLOBAL_W23_STRUCTURE_AND_M9_PASS | target_ply=23 | d4_orbits={uniqOrbs}/36 | empty_b1_squares={cov225}/225 | packs={totPacks}+H8 | nodes={totStats.nodes} | external_false_leaves={totStats.leaves} | w_branches={totStats.wBranches} | full_b_m9={totStats.fullBM9} | m9_supersets={totStats.m9Supersets} | f1_f2={totStats.f2Nodes} | max_ply={totStats.maxDepth}"
+    return 0
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["verify-orbits", p] => cmdVerifyOrbits p
@@ -740,6 +1012,7 @@ def main (args : List String) : IO UInt32 := do
   | ["verify-full35-e2e", corpusDir] => cmdVerifyFull35E2E corpusDir
   | ["verify-def-certs", p] => cmdVerifyDefCerts p
   | ["verify-v297", p] => cmdVerifyV297 p
+  | ["verify-global-w23", mp, h8p] => cmdVerifyGlobalW23 mp h8p
   | _ =>
     IO.println "Usage:"
     IO.println "  gomoku_lean_checker verify-orbits <black33_book.json>             # Verify 35 D4 orbit skeleton (structure only)"
@@ -749,4 +1022,5 @@ def main (args : List String) : IO UInt32 := do
     IO.println "  gomoku_lean_checker verify-full35-e2e <corpus_dir>                 # End-to-end full 35-orbit verification via Gomoku.fastCheckFull35Orbits_sound"
     IO.println "  gomoku_lean_checker verify-def-certs <def_certs.json>              # Verify explicit DefCerts via Gomoku.checkDefCert"
     IO.println "  gomoku_lean_checker verify-v297 <v297_proof.json>                  # Verify V297 tree structure, coverage & M9 inclusion (leaves external V292/V155)"
+    IO.println "  gomoku_lean_checker verify-global-w23 <master.json> <h8_w23.json>  # Verify global 36-orbit (225/225 B1) W23=FALSE structure, symmetry, coverage & M9 inclusion"
     return 0
