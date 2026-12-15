@@ -5,7 +5,7 @@
 [![Release](https://img.shields.io/badge/Release-v1.1.0_E2E_Corpus-informational.svg)](https://github.com/UnknownGlyph/gomoku15-exact-bounds/releases/tag/v1.1.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg)](./LICENSE)
 
-[中文文档](./README_CN.md) · [V298 Puyue $T(\mathrm{H8,G7,I8})\ge 33$ & Upper Tightening Report](./docs/V298_PUYUE_W33_AND_UPPER_TIGHTENING_REPORT.md) · [V298 Global $T^* \ge 25$ Report](./docs/V298_GLOBAL_W25_LOWER_BOUND_REPORT.md) · [End-to-End Lean 4 Report](./docs/E2E_LEAN4_CERTIFICATION_REPORT.md) · [V295 Report](./docs/V295_EMPTY_BOARD_W33_REPORT.md) · [V297 Report](./docs/V297_BILATERAL_PROOF_REPORT.md) · [Cryptographic Timestamps](./timestamps/VERIFY_TIMESTAMP.md)
+[中文文档](./README_CN.md) · [V298 Center $T^*(\mathrm{H8}) \ge 29$ Report](./docs/V298_H8_T27_AND_T29_LOWER_BOUND_REPORT.md) · [V298 Puyue $T(\mathrm{H8,G7,I8})\ge 33$ & Upper Tightening Report](./docs/V298_PUYUE_W33_AND_UPPER_TIGHTENING_REPORT.md) · [V298 Global $T^* \ge 25$ Report](./docs/V298_GLOBAL_W25_LOWER_BOUND_REPORT.md) · [End-to-End Lean 4 Report](./docs/E2E_LEAN4_CERTIFICATION_REPORT.md) · [V295 Report](./docs/V295_EMPTY_BOARD_W33_REPORT.md) · [V297 Report](./docs/V297_BILATERAL_PROOF_REPORT.md) · [Cryptographic Timestamps](./timestamps/VERIFY_TIMESTAMP.md)
 
 Computer-assisted bilateral move-length bounds, a Lean 4 formal soundness verification library, and deterministic playing engines for **15×15 Freestyle Gomoku** (Black moves first; first line of $\ge 5$ stones wins; no restrictions; all plies counted from the empty board).
 
@@ -21,11 +21,12 @@ Let $T^*$ be the worst-case guaranteed winning ply for Black from the empty boar
 | Empty board (V295/V296 reference archives) | $T^* \le 33$ / `34/35` $\le 31$ | `V295`: `63,023` trees (`26,539,508` nodes); `V296`: Direct `H7` `222/222`, Puyue `I8` `221/222` (only `W4=J8` open), `84,960` trees (`27,578,529` nodes) | Zero-trust audited; `V155` `308/308` & `328/328` match | [`v295_full35_w33_total_audit.json`](./audits/v295_full35_w33_total_audit.json) |
 | Empty board (global lower, `V298`) | **$T^* \ge 25$** | **`36/36`** $D_4$ orbits (**`225/225`** $B_1$, `32` packs + `H8`), `109,312` `FALSE` facts (`106,165` `V298` + `3,147` `H8`), **`27.78B`** states (`3.21M st/s` on 7945HX) | Zero-trust audited; `V292` **`150/150`** & `V155` **`81/81`** match; Lean 4 `verify-global-w23` (`2.17s`, `122,265` nodes) | [`v298_global_w23_audit.json`](./audits/v298_global_w23_audit.json) |
 | Puyue 3-ply opening `(H8, G7, I8)` (**NEW `V298`**) | **$T(\mathrm{H8, G7, I8}) \ge 33$** | **`221/221`** legal $B_5$ under `W4=J8` (`95` `V298` packs + `I7` Thm B), `112,244` `FALSE` facts (`106,182` `V298` + `6,062` `I7`), **`17.01B`** states | Zero-trust audited; `V292` **`95/95`** & `V155` **`33/33`** match; Lean 4 `verify-puyue-w31` (`141,054` nodes, `31,407` M9) | [`v298_puyue_all_b5_w31_audit.json`](./audits/v298_puyue_all_b5_w31_audit.json) |
-| Center opening $B_1=\mathrm{H8}$ | $T^*(\mathrm{H8}) \ge 25$ | `118/118` mirror orbits (`223/223` $B_3$, $W_2=\mathrm{H7}$), `3,147` `FALSE` facts, `1,009,462,000` states | Audited; `V155` `16/16`; Lean structure/M9 checked (`3,413` nodes) | [`v297_h8_w23_audit.json`](./audits/v297_h8_w23_audit.json) |
+| Center opening $B_1=\mathrm{H8}$ (**NEW `V298`**) | **$T^*(\mathrm{H8}) \ge 29$** ($W_{27}=\mathrm{FALSE}$; also $W_{25}$ archived) | Slant `W2=G7`, **`118/118`** `MIRROR_D` orbits (**`223/223`** legal $B_3$): `W27` = `60` packs, `23,969` `FALSE` facts, **`10.07B`** states (`2h 02m`); `W25` = `58` packs, `5,906` facts, `2.32B` states (`45.2m`) | Zero-trust audited; `V292` **`60/60`** (`W27`) & **`58/58`** (`W25`), `V155` **`8/8`** & **`11/11`** match; Lean 4 `verify-h8-slant-lower` (`29,751` & `8,393` nodes) | [`v298_h8_w27_audit.json`](./audits/v298_h8_w27_audit.json) · [`v298_h8_w25_audit.json`](./audits/v298_h8_w25_audit.json) |
+| Center opening $B_1=\mathrm{H8}$ (`V297` baseline) | $T^*(\mathrm{H8}) \ge 25$ | `118/118` mirror orbits (`223/223` $B_3$, $W_2=\mathrm{H7}$), `3,147` `FALSE` facts, `1,009,462,000` states | Audited; `V155` `16/16`; Lean structure/M9 checked (`3,413` nodes) | [`v297_h8_w23_audit.json`](./audits/v297_h8_w23_audit.json) |
 | Puyue `P5_I7` + `W6=G9` ($W_{29}$ / $W_{31}$) | $T(S) \ge 31$ / $T(S) \ge 33$ | `219/219` $B_7$, `1,096` / `6,062` `FALSE` facts, `271.8M` / `1,169.7M` states | Audited; `V155` `16/16` each; Lean structure/M9 checked (`1,221` / `6,521` nodes) | [`v297_p5_puyue_i7_w31_audit.json`](./audits/v297_p5_puyue_i7_w31_audit.json) |
 
-- **Current unconditional intervals**: **$25 \le T^* \le 33$** (empty board; `30/35` orbits = `87.50%` of $W_2$ cells already matched at $\le 25$ ply), $25 \le T^*(\mathrm{H8}) \le 33$ (center opening), and **$T(\mathrm{H8, G7, I8}) \ge 33$** (complete 3-ply Puyue refutation at 31 ply — any hypothetical 31-ply Black win must bypass Puyue).
-- **Cumulative multi-engine cross-check**: **`490 / 490`** zero mismatch vs. immutable `v155_baseline.exe` (`V288–V298`), plus **`245 / 245`** zero mismatch (`V298` vs. `V292`).
+- **Current unconditional intervals**: **$25 \le T^* \le 33$** (empty board; `30/35` orbits = `87.50%` of $W_2$ cells already matched at $\le 25$ ply), **$29 \le T^*(\mathrm{H8}) \le 33$** (center opening — only `{29, 31, 33}` remain!), and **$T(\mathrm{H8, G7, I8}) \ge 33$** (complete 3-ply Puyue refutation at 31 ply — any hypothetical 31-ply Black win must bypass Puyue).
+- **Cumulative multi-engine cross-check**: **`509 / 509`** zero mismatch vs. immutable `v155_baseline.exe` (`V288–V298`), plus **`363 / 363`** zero mismatch (`V298` vs. `V292`).
 - **Note on fixed-branch bounds**: Global $T^* \le 33$ (achieved via Slant `B3=I7`) and local $T(\mathrm{H8,G7,I8}) \ge 33$ do **not** automatically imply $T(\mathrm{H8,G7,I8}) = 33$; establishing an upper bound inside Puyue requires a dedicated winning tree rooted at `(H8,G7,I8)`.
 - **Note on global White 31-ply defense**: Global $W_{31} = \mathrm{FALSE}$ ($T^* \ge 33$) remains open. Proven non-losing White bounds are **$W_{23}$ (global, all 225 $B_1$)** and **$W_{31}$ (entire 3-ply Puyue opening `(H8,G7,I8)` via `W4=J8`, all 221 $B_5$)**.
 
@@ -59,13 +60,14 @@ The global upper bound ($T^* \le 33$, `34/35` orbits $\le 31$) is verified **end
 | `verify-v297` | Full `V297` tree topology (`11,155` nodes), board disjointness, horizon conservation, 100% empty-cell / 223-orbit coverage, and Theorem M9 superset inclusion | `LEAF_FALSE` game-theoretic truth is **not** re-proved by `checkDefCert`; it relies on single-source `V292` (`SHA256` locked) + `V155` dual-engine cross-check |
 | `verify-global-w23` | Full empty-board **$T^* \ge 25$** (`36/36` $D_4$ orbits = `225/225` $B_1$, `32` packs + `H8`, `122,265` nodes, `32,522` M9 supersets) topology, mirror-axis equivariance, 100% $B_3$/empty-cell coverage, and M9 inclusion in `2.17s` on bundled `2.50 MB` proof archive | `LEAF_FALSE` / `M9_FAR_SUPERSET_FALSE` truth is **not** re-proved by `checkDefCert`; it relies on single-source `V298` (`SHA256` locked) + `V292` (`150/150`) + immutable `V155` (`81/81`) cross-check |
 | `verify-puyue-w31` | Full 3-ply Puyue **$T(\mathrm{H8,G7,I8}) \ge 33$** (`221/221` legal $B_5$ under `W4=J8`, `95` packs + `I7`, `141,054` nodes, `31,407` M9 supersets, `max_ply=19`) topology, 100% $B_5$/$B_7$/empty-cell coverage, and M9 inclusion on bundled `3.02 MB` proof archive | `LEAF_FALSE` / `M9_FAR_SUPERSET_FALSE` truth is **not** re-proved by `checkDefCert`; it relies on single-source `V298` (`SHA256` locked) + `V292` (`95/95`) + immutable `V155` (`33/33`) cross-check |
+| `verify-h8-slant-lower` | Center opening **$T^*(\mathrm{H8}) \ge 29$** (`W27`, `60` packs, `29,751` nodes, `7,368` M9, `0.60 MB`) and **$T^*(\mathrm{H8}) \ge 27$** (`W25`, `58` packs, `8,393` nodes, `2,457` M9, `0.14 MB`): full `118/118` `MIRROR_D` orbits (`223/223` legal $B_3$), topology, horizon conservation, 100% empty-cell coverage, and M9 inclusion | `LEAF_FALSE` / `M9_FAR_SUPERSET_FALSE` truth is **not** re-proved by `checkDefCert`; it relies on single-source `V298` (`SHA256` locked) + `V292` (`60/60` & `58/58`) + immutable `V155` (`8/8` & `11/11`) cross-check |
 
 ---
 
 ## Reproducibility
 
 ```bash
-# 1. Lean 4 build, #print axioms audit (17 core theorems), leanchecker-paranoid, and native checker on all 8 bundled datasets (incl. global T*>=25 & Puyue all-221 B5 T>=33)
+# 1. Lean 4 build, #print axioms audit (17 core theorems), leanchecker-paranoid, and native checker on all 10 bundled datasets (incl. T*(H8)>=29, T*(H8)>=27, global T*>=25 & Puyue T>=33)
 python tests/verify_lean4.py
 
 # 2. Full 35/35 orbits end-to-end certification on the Release v1.1.0 / Zenodo proof corpus (31.57 MB, ~6.3 min, 1 core)
@@ -102,10 +104,10 @@ python app/play_gomoku.py --cli --mode black33    # Terminal CLI: black33 | whit
 ├── lean4/          # Lean 4.36.0 formalization (Gomoku/*.lean) & native checker (Main.lean)
 ├── engine/         # Pure C++ deterministic solvers (V292, V295, V296, V298 HyperSolver) & build_engines.py
 ├── app/            # Deterministic Black-33 / White-defense engines, CLI & local Web UI
-├── data/           # Compact book (14.7 KB), 500 WinCerts, 6 DefCerts, 3 V297 trees, global T*>=25 archive (2.50 MB) & Puyue all-221 B5 T>=33 archive (3.02 MB)
-├── audits/         # Zero-trust audit JSONs, Lean 4 E2E audits, V155/V292 cross-checks (490/490 + 245/245), and audit scripts
+├── data/           # Compact book (14.7 KB), 500 WinCerts, 6 DefCerts, 3 V297 trees, global T*>=25 (2.50 MB), Puyue T>=33 (3.02 MB), H8 T*>=27 (0.14 MB) & H8 T*>=29 (0.60 MB)
+├── audits/         # Zero-trust audit JSONs, Lean 4 E2E audits, V155/V292 cross-checks (509/509 + 363/363), and audit scripts
 ├── timestamps/     # Release v1.0.0 manifest, DigiCert & Sectigo RFC 3161 .tsr, Bitcoin .ots, SWH receipt
-├── docs/           # Technical proof reports (E2E Lean 4, V295, V297, V298 Global T*>=25, V298 Puyue T>=33 & Upper Tightening)
+├── docs/           # Technical proof reports (E2E Lean 4, V295, V297, V298 Global T*>=25, Puyue T>=33, Center T*(H8)>=27/29)
 └── tests/          # Automated Lean 4 and deterministic engine verification suites
 ```
 

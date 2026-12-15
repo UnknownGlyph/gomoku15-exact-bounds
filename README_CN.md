@@ -1,6 +1,6 @@
 # gomoku15-exact-bounds
 
-[English README](./README.md) · [V298 浦月 $T(\mathrm{H8,G7,I8})\ge 33$ 与上界压低报告](./docs/V298_PUYUE_W33_AND_UPPER_TIGHTENING_REPORT.md) · [V298 全局 $T^* \ge 25$ 报告](./docs/V298_GLOBAL_W25_LOWER_BOUND_REPORT.md) · [端到端 Lean 4 认证报告](./docs/E2E_LEAN4_CERTIFICATION_REPORT.md) · [V295 上界报告](./docs/V295_EMPTY_BOARD_W33_REPORT.md) · [V297 双边报告](./docs/V297_BILATERAL_PROOF_REPORT.md) · [密码学时间戳证明](./timestamps/VERIFY_TIMESTAMP.md)
+[English README](./README.md) · [V298 天元 $T^*(\mathrm{H8}) \ge 29$ 报告](./docs/V298_H8_T27_AND_T29_LOWER_BOUND_REPORT.md) · [V298 浦月 $T(\mathrm{H8,G7,I8})\ge 33$ 与上界压低报告](./docs/V298_PUYUE_W33_AND_UPPER_TIGHTENING_REPORT.md) · [V298 全局 $T^* \ge 25$ 报告](./docs/V298_GLOBAL_W25_LOWER_BOUND_REPORT.md) · [端到端 Lean 4 认证报告](./docs/E2E_LEAN4_CERTIFICATION_REPORT.md) · [V295 上界报告](./docs/V295_EMPTY_BOARD_W33_REPORT.md) · [V297 双边报告](./docs/V297_BILATERAL_PROOF_REPORT.md) · [密码学时间戳证明](./timestamps/VERIFY_TIMESTAMP.md)
 
 **15×15 无禁手自由五子棋（Freestyle Gomoku）**（黑先交替落子、首次连成 $\ge 5$ 子即胜、无禁手、手数自空棋盘起计）的双边精确手数界计算机辅助证明、Lean 4 零 `sorry` 健全性形式化库与确定性对弈引擎。
 
@@ -16,10 +16,11 @@
 | 空棋盘历史参考归档（V295 / V296） | $T^* \le 33$ / `34/35` $\le 31$ | `V295` `63,023` 树（`26,539,508` 节点）；`V296` 直止 `222/222`、浦月 `221/222`（仅余 `W4=J8`），`84,960` 树（`27,578,529` 节点） | 零信任审计 `PASS`；`V155` `308/308` & `328/328` 一致 | [`v295_full35_w33_total_audit.json`](./audits/v295_full35_w33_total_audit.json) |
 | 空棋盘全局下界（`V298`） | **$T^* \ge 25$** | **`36/36`** $D_4$ 轨（**`225/225`** 黑 1，`32` 树 + `H8`），`109,312` 条 `FALSE` 事实，**`277.84 亿`** 状态（7945HX 实测 `321 万 st/s`） | 零信任审计 `PASS`；`V292` **`150/150`** & `V155` **`81/81`** 零分歧；Lean 4 `verify-global-w23`（`2.17s`，`122,265` 节点） | [`v298_global_w23_audit.json`](./audits/v298_global_w23_audit.json) |
 | 浦月 3-ply 开局 `(H8, G7, I8)`（**新突破 `V298`**） | **$T(\mathrm{H8, G7, I8}) \ge 33$** | `W4=J8` 下全盘 **`221/221`** 合法黑 5（`95` 树 + `I7` 定理 B），`112,244` 条 `FALSE` 事实，**`170.13 亿`** 状态 | 零信任审计 `PASS`；`V292` **`95/95`** & `V155` **`33/33`** 零分歧；Lean 4 `verify-puyue-w31`（`141,054` 节点、`31,407` M9） | [`v298_puyue_all_b5_w31_audit.json`](./audits/v298_puyue_all_b5_w31_audit.json) |
-| 天元开局 $B_1=\mathrm{H8}$ | $T^*(\mathrm{H8}) \ge 25$ | `118/118` 镜像轨（`223/223` 黑 3，`W2=H7`），`3,147` 事实，`1,009,462,000` 状态 | 零信任审计；`V155` `16/16`；Lean 结构/M9 核验 `3,413` 节点 | [`v297_h8_w23_audit.json`](./audits/v297_h8_w23_audit.json) |
+| 天元开局 $B_1=\mathrm{H8}$（**新突破 `V298`**） | **$T^*(\mathrm{H8}) \ge 29$**（$W_{27}=\mathrm{FALSE}$；同步归档 $W_{25}$） | 斜止 `W2=G7`，**`118/118`** `MIRROR_D` 轨（**`223/223`** 合法黑 3）：`W27` 共 `60` 树、`23,969` 条事实、**`100.71 亿`** 状态（`2h 02m`）；`W25` 共 `58` 树、`5,906` 条事实、`23.21 亿` 状态（`45.2m`） | 零信任审计 `PASS`；`V292` **`60/60`** & **`58/58`**、`V155` **`8/8`** & **`11/11`** 零分歧；Lean 4 `verify-h8-slant-lower`（`29,751` & `8,393` 节点） | [`v298_h8_w27_audit.json`](./audits/v298_h8_w27_audit.json) · [`v298_h8_w25_audit.json`](./audits/v298_h8_w25_audit.json) |
+| 天元开局 $B_1=\mathrm{H8}$（`V297` 基线） | $T^*(\mathrm{H8}) \ge 25$ | `118/118` 镜像轨（`223/223` 黑 3，`W2=H7`），`3,147` 事实，`1,009,462,000` 状态 | 零信任审计；`V155` `16/16`；Lean 结构/M9 核验 `3,413` 节点 | [`v297_h8_w23_audit.json`](./audits/v297_h8_w23_audit.json) |
 | 浦月 `P5_I7` + `W6=G9` ($W_{29}$ / $W_{31}$) | $T(S) \ge 31$ / $T(S) \ge 33$ | `219/219` 黑 7，`1,096` / `6,062` 事实，`2.72 亿` / `11.70 亿` 状态 | 零信任审计；`V155` 各 `16/16`；Lean 结构/M9 核验 `1,221` / `6,521` 节点 | [`v297_p5_puyue_i7_w31_audit.json`](./audits/v297_p5_puyue_i7_w31_audit.json) |
 
-- **当前无条件严格区间**：全盘 **$25 \le T^* \le 33$**（其中 `30/35` 轨 = `87.50%` 的白 2 格已严格压低至 $\le 25$ 手与全局下界接轨）、天元 $25 \le T^*(\mathrm{H8}) \le 33$、经典浦月 3-ply 开局 **$T(\mathrm{H8, G7, I8}) \ge 33$**（彻底排除浦月全部 `221/221` 黑 5 存在 31 手必胜解）；不可变 `V155` 累计交叉复核 **`490 / 490`** 零分歧（叠加独立 `V292` **`245 / 245`** 零分歧）。
+- **当前无条件严格区间**：全盘 **$25 \le T^* \le 33$**（其中 `30/35` 轨 = `87.50%` 的白 2 格已严格压低至 $\le 25$ 手与全局下界接轨）、天元 **$29 \le T^*(\mathrm{H8}) \le 33$**（精确值仅余 `{29, 31, 33}` 三个奇数！）、经典浦月 3-ply 开局 **$T(\mathrm{H8, G7, I8}) \ge 33$**（彻底排除浦月全部 `221/221` 黑 5 存在 31 手必胜解）；不可变 `V155` 累计交叉复核 **`509 / 509`** 零分歧（叠加独立 `V292` **`363 / 363`** 零分歧）。
 - **逻辑边界说明**：全局 $T^* \le 33$（由斜止 `B3=I7` 路线给出）与 3-ply 浦月 $T(\mathrm{H8,G7,I8}) \ge 33$ 不能直接推出 $T(\mathrm{H8,G7,I8})=33$；确定浦月分支精确值需单独在 `(H8,G7,I8)` 下构造上界树。空棋盘全局白方 31 手不败（$T^* \ge 33$）仍为开放问题。
 
 ---
@@ -40,13 +41,14 @@
 | `verify-v297` | 全部 3 份 `V297` 树结构（`11,155` 节点）、无重叠、手数守恒、全空位/镜像轨覆盖与 M9 超集包含关系 | `LEAF_FALSE` 博弈真值未由 `checkDefCert` 重算，依赖单源码 `V292` + `V155` 双引擎复核 |
 | `verify-global-w23` | **空棋盘全局 $T^* \ge 25$**（`36/36` $D_4$ 轨 = `225/225` 黑 1，`32` 树 + `H8`，`122,265` 节点，`32,522` M9 超集）全树结构、对称等变、全 `B3`/空位覆盖与 M9 包含（内置 `2.50 MB` 包 `2.17s` 验通） | `LEAF_FALSE` / `M9_FAR_SUPERSET_FALSE` 博弈真值未由 `checkDefCert` 重算，依赖 `V298` (`SHA256` 锁定) + `V292` (`150/150`) + `V155` (`81/81`) 三引擎复核 |
 | `verify-puyue-w31` | **浦月 3-ply $T(\mathrm{H8,G7,I8}) \ge 33$**（`W4=J8` 下 `221/221` 合法黑 5，`95` 树 + `I7`，`141,054` 节点，`31,407` M9 超集，`max_ply=19`）全树结构、全 `B5`/`B7`/空位覆盖与 M9 包含（内置 `3.02 MB` 包直接验通） | `LEAF_FALSE` / `M9_FAR_SUPERSET_FALSE` 博弈真值未由 `checkDefCert` 重算，依赖 `V298` (`SHA256` 锁定) + `V292` (`95/95`) + `V155` (`33/33`) 三引擎复核 |
+| `verify-h8-slant-lower` | **天元开局 $T^*(\mathrm{H8}) \ge 29$**（`W27`，`60` 树、`29,751` 节点、`7,368` M9、`0.60 MB`）与 **$T^*(\mathrm{H8}) \ge 27$**（`W25`，`58` 树、`8,393` 节点、`2,457` M9、`0.14 MB`）：全部 `118/118` `MIRROR_D` 轨（`223/223` 合法黑 3）全树结构、手数守恒、全空位覆盖与 M9 包含 | `LEAF_FALSE` / `M9_FAR_SUPERSET_FALSE` 博弈真值未由 `checkDefCert` 重算，依赖 `V298` (`SHA256` 锁定) + `V292` (`60/60` & `58/58`) + `V155` (`8/8` & `11/11`) 三引擎复核 |
 
 ---
 
 ## 复现与运行
 
 ```bash
-python tests/verify_lean4.py                      # Lean 4 编译 + 17 条主定理公理审计 + paranoid + 8 大数据集校验 (含全局 T*>=25 & 浦月全 221 黑 5 T>=33)
+python tests/verify_lean4.py                      # Lean 4 编译 + 17 条主定理公理审计 + paranoid + 10 大数据集校验 (含天元 T*(H8)>=29/27、全局 T*>=25 & 浦月 T>=33)
 # 从 Release v1.1.0 下载全量 35/35 轨端到端证书包 (31.57 MB, SHA256: 7cd81deec98255c76ecf22c79fccf36ebccf5b26a368350bcbcebbad3cb6a4b2)
 python verify_zenodo_bundle.py                    # 一键端到端校验全盘 35/35 轨 (91,328 树 / 17,699,833 节点)
 python engine/build_engines.py                    # 编译 4 个纯 C++ 确定性求解器 (V292/V295/V296/V298) 到 engine/bin/

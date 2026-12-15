@@ -76,7 +76,7 @@ def main():
     run(["lake", "env", "leanchecker-paranoid", "Gomoku"], cwd=LEAN_DIR)
     print("  PARANOID KERNEL CHECK PASS.")
 
-    print("\n[4/4] Running native Lean 4 checker on all 8 proof datasets ...")
+    print("\n[4/4] Running native Lean 4 checker on all 10 proof datasets ...")
     ext = ".exe" if platform.system() == "Windows" else ""
     checker = os.path.join(LEAN_DIR, ".lake", "build", "bin", "gomoku_lean_checker" + ext)
     jobs = [
@@ -119,6 +119,26 @@ def main():
             with tarfile.open(py31_tar, "r:gz") as tf:
                 tf.extractall(py31_dir)
             res = run([checker, "verify-puyue-w31", os.path.join(py31_dir, "proof_puyue_all_b5_w31_master.json"), i7_raw])
+            print(" ", res.strip())
+
+        # 第 9 项：天元开局 B1=H8 (斜止 W2=G7, 118/118 MIRROR_D 轨 = 223/223 黑3) W25=FALSE (T*(H8) >= 27) 校验
+        h25_tar = os.path.join(DATA_DIR, "v298_h8_w25_proof.tar.gz")
+        if os.path.isfile(h25_tar):
+            h25_dir = os.path.join(td, "h8_w25")
+            os.makedirs(h25_dir, exist_ok=True)
+            with tarfile.open(h25_tar, "r:gz") as tf:
+                tf.extractall(h25_dir)
+            res = run([checker, "verify-h8-slant-lower", os.path.join(h25_dir, "proof_h8_w25_master.json")])
+            print(" ", res.strip())
+
+        # 第 10 项：天元开局 B1=H8 (斜止 W2=G7, 118/118 MIRROR_D 轨 = 223/223 黑3) W27=FALSE (T*(H8) >= 29) 校验
+        h27_tar = os.path.join(DATA_DIR, "v298_h8_w27_proof.tar.gz")
+        if os.path.isfile(h27_tar):
+            h27_dir = os.path.join(td, "h8_w27")
+            os.makedirs(h27_dir, exist_ok=True)
+            with tarfile.open(h27_tar, "r:gz") as tf:
+                tf.extractall(h27_dir)
+            res = run([checker, "verify-h8-slant-lower", os.path.join(h27_dir, "proof_h8_w27_master.json")])
             print(" ", res.strip())
 
     print("\nALL LEAN 4 FORMAL VERIFICATION CHECKS PASSED 100%!")

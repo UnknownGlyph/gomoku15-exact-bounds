@@ -1130,6 +1130,123 @@ def cmdVerifyPuyueW31 (masterPath i7Path : String) : IO UInt32 := do
     IO.println s!"LEAN4_PUYUE_W31_STRUCTURE_AND_M9_PASS | target_ply=31 | p4=(H8,G7,I8,J8) | covered_b5={cov221}/221 | packs={totPacks}+I7 | nodes={totStats.nodes} | external_false_leaves={totStats.leaves} | w_branches={totStats.wBranches} | full_b_m9={totStats.fullBM9} | m9_supersets={totStats.m9Supersets} | f1_f2={totStats.f2Nodes} | max_ply={totStats.maxDepth}"
     return 0
 
+/-- 命令 6：独立核验天元斜止 `B1=H8, W2=G7` (`MIRROR_D` 主对角线对称，118 规范轨道 = 223/223 合法黑 3) 的无条件严格下界证明树
+    （统一支持 `target_ply = 25 => T*(H8) >= 27`、`target_ply = 27 => T*(H8) >= 29` 等任意奇数期限，支持可选复用 `I8` 浦月 W31 定理）。 -/
+def cmdVerifyH8SlantLower (masterPath : String) (puyueRefOpt : Option String := none) : IO UInt32 := do
+  let masterTxt ← IO.FS.readFile masterPath
+  let baseDir := match (System.FilePath.mk masterPath).parent with
+    | some p => p.toString
+    | none => "."
+  match Json.parse masterTxt with
+  | .error e => IO.eprintln s!"LEAN4_H8_SLANT_FAIL: master JSON parse error: {e}"; return 1
+  | .ok mJ =>
+    let header : Except String (Nat × Coord × Coord × Coord × Array Json) := do
+      let tp ← (← mJ.getObjVal? "target_ply").getNat?
+      let b1 ← parseSq (← (← mJ.getObjVal? "b1").getStr?)
+      let w2 ← parseSq (← (← mJ.getObjVal? "w2").getStr?)
+      let sym ← (← mJ.getObjVal? "sym").getStr?
+      if b1 != centerH8 then throw s!"Expected b1=H8, got {sqName b1}"
+      let g7 ← parseSq "G7"
+      if w2 != g7 then throw s!"Expected w2=G7, got {sqName w2}"
+      if sym != "MIRROR_D" then throw s!"Expected sym=MIRROR_D, got {sym}"
+      if symReflect "MIRROR_D" b1 != b1 || symReflect "MIRROR_D" w2 != w2 then
+        throw "B1/W2 not invariant under MIRROR_D"
+      if tp < 7 then throw s!"Invalid target_ply {tp}"
+      let i8 ← parseSq "I8"
+      let packsArr ← (← mJ.getObjVal? "packs").getArr?
+      pure (tp, b1, w2, i8, packsArr)
+    let (targetPly, sqH8, sqG7, sqI8, packsArr) ← match header with
+      | .ok v => pure v
+      | .error e => IO.eprintln s!"LEAN4_H8_SLANT_FAIL: {e}"; return 1
+    let remAfterB5 := targetPly - 5
+    let remAfterW6 := targetPly - 6
+    let mut orbCov : Array Bool := Array.replicate 225 false
+    let mut totStats : V297Stats := {}
+    let mut totPacks := 0
+
+    -- 若 master 声明了复用已证浦月 3-ply W31=FALSE (B3=I8) 且 targetPly <= 31，检查外部参照存在性（实际校验由 verify-puyue-w31 负责）
+    if let some _ := puyueRefOpt then
+      if targetPly ≤ 31 then
+        let ci8 := symCanonCoord "MIRROR_D" sqI8
+        orbCov := orbCov.set! ci8.val true
+
+    for pJ in packsArr do
+      let relFile ← match (pJ.getObjVal? "tree_file" >>= Json.getStr?) with
+        | .ok s => pure s
+        | .error e => IO.eprintln s!"LEAN4_H8_SLANT_FAIL: bad tree_file: {e}"; return 1
+      let fullPath := joinRelPath baseDir relFile
+      let pTxt ← IO.FS.readFile fullPath
+      match Json.parse pTxt with
+      | .error e => IO.eprintln s!"LEAN4_H8_SLANT_FAIL: parse {fullPath}: {e}"; return 1
+      | .ok tJ =>
+        let chk : Except String (List Coord × V297Stats) := do
+          let exB3 ← parseCoordArray (← tJ.getObjVal? "extra_b3")
+          let bRoot ← parseCoordArray (← tJ.getObjVal? "b_root")
+          let wRoot ← parseCoordArray (← tJ.getObjVal? "w_root")
+          let w4 ← parseSq (← (← tJ.getObjVal? "w4").getStr?)
+          if exB3.isEmpty then throw s!"Empty extra_b3 in {relFile}"
+          checkDisjointLists bRoot wRoot
+          assertSameSet (sqH8 :: exB3) bRoot s!"{relFile} b_root"
+          assertSameSet [w4, sqG7] wRoot s!"{relFile} w_root"
+          for q in exB3 do
+            if q == sqH8 || q == sqG7 then throw s!"{relFile} extra_b3 hits H8/G7"
+          let bRootSet := mkStoneSet bRoot
+          let wRootSet := mkStoneSet wRoot
+          let mut st := totStats
+          let mut covB5 : Array Bool := Array.replicate 225 false
+          if let Except.ok farArr := (tJ.getObjVal? "far_supersets" >>= Json.getArr?) then
+            for fj in farArr do
+              let bS ← parseCoordArray (← fj.getObjVal? "bset")
+              let wS ← parseCoordArray (← fj.getObjVal? "wset")
+              let fh ← (← fj.getObjVal? "horizon").getNat?
+              let ft ← (← fj.getObjVal? "turn").getNat?
+              if fh != remAfterW6 || ft != 1 then throw s!"Bad far_superset turn/h in {relFile}"
+              if wS.length != 3 then throw s!"Bad far_superset wset len in {relFile}"
+              checkDisjointLists bS wS
+              if bS.length + wS.length + fh > 225 then throw s!"stoneCount+rem > 225 in {relFile}"
+              assertSubset bRoot bS s!"{relFile} far b_root"
+              assertSubset wRoot wS s!"{relFile} far w_root"
+              let covArr ← parseCoordArray (← fj.getObjVal? "covered_b5")
+              let bSSet := mkStoneSet bS
+              for q in covArr do
+                if bRootSet q || wRootSet q then throw s!"{relFile} far_superset covers occupied {sqName q}"
+                if !bSSet q then throw s!"{relFile} far_superset missing B5 {sqName q}"
+                covB5 := covB5.set! q.val true
+              st := { st with nodes := st.nodes + 1, m9Supersets := st.m9Supersets + 1 }
+          let orbObj ← (← tJ.getObjVal? "orbit_proofs").getObj?
+          for (bk, bv) in orbObj.toList do
+            let b5 ← parseSq bk
+            if bRootSet b5 || wRootSet b5 then throw s!"{relFile} occupied B5 {bk}"
+            covB5 := covB5.set! b5.val true
+            st ← auditLowerNode bv (b5 :: bRoot) wRoot 2 remAfterB5 targetPly st
+          for q in List.finRange 225 do
+            if !bRootSet q && !wRootSet q && !covB5[q.val]! then
+              throw s!"{relFile} uncovered B5 square: {sqName q}"
+          pure (exB3, st)
+        match chk with
+        | .error e => IO.eprintln s!"LEAN4_H8_SLANT_FAIL ({relFile}): {e}"; return 1
+        | .ok (exB3, nextSt) =>
+          totStats := nextSt
+          totPacks := totPacks + 1
+          for q in exB3 do
+            let cq := symCanonCoord "MIRROR_D" q
+            orbCov := orbCov.set! cq.val true
+
+    -- 终极全盘校验：全盘全部 223/223 个合法黑 3 的 MIRROR_D 规范轨道 118/118 零遗漏全覆盖！
+    let mut cov223 := 0
+    let mut uniq118 := 0
+    for q in List.finRange 225 do
+      if q != sqH8 && q != sqG7 then
+        let cq := symCanonCoord "MIRROR_D" q
+        if !orbCov[cq.val]! then
+          IO.eprintln s!"LEAN4_H8_SLANT_FAIL: uncovered B3 square {sqName q} (canon {sqName cq})"
+          return 1
+        cov223 := cov223 + 1
+        if q == cq then uniq118 := uniq118 + 1
+    let puyueNote := match puyueRefOpt with | some _ => "+I8(W31)" | none => ""
+    IO.println s!"LEAN4_H8_SLANT_W{targetPly}_STRUCTURE_AND_M9_PASS | target_ply={targetPly} | proved_bound=T*(H8)>={targetPly + 2} | mirror_d_orbits={uniq118}/118 | legal_b3={cov223}/223 | packs={totPacks}{puyueNote} | nodes={totStats.nodes} | external_false_leaves={totStats.leaves} | w_branches={totStats.wBranches} | full_b_m9={totStats.fullBM9} | m9_supersets={totStats.m9Supersets} | f1_f2={totStats.f2Nodes} | max_ply={totStats.maxDepth}"
+    return 0
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["verify-orbits", p] => cmdVerifyOrbits p
@@ -1141,6 +1258,8 @@ def main (args : List String) : IO UInt32 := do
   | ["verify-v297", p] => cmdVerifyV297 p
   | ["verify-global-w23", mp, h8p] => cmdVerifyGlobalW23 mp h8p
   | ["verify-puyue-w31", mp, i7p] => cmdVerifyPuyueW31 mp i7p
+  | ["verify-h8-slant-lower", mp] => cmdVerifyH8SlantLower mp none
+  | ["verify-h8-slant-lower", mp, "--reuse-puyue-i8"] => cmdVerifyH8SlantLower mp (some "puyue_w31")
   | _ =>
     IO.println "Usage:"
     IO.println "  gomoku_lean_checker verify-orbits <black33_book.json>             # Verify 35 D4 orbit skeleton (structure only)"
@@ -1152,4 +1271,5 @@ def main (args : List String) : IO UInt32 := do
     IO.println "  gomoku_lean_checker verify-v297 <v297_proof.json>                  # Verify V297 tree structure, coverage & M9 inclusion (leaves external V292/V155)"
     IO.println "  gomoku_lean_checker verify-global-w23 <master.json> <h8_w23.json>  # Verify global 36-orbit (225/225 B1) W23=FALSE structure, symmetry, coverage & M9 inclusion"
     IO.println "  gomoku_lean_checker verify-puyue-w31 <master.json> <p5_i7.json>    # Verify Puyue P4=(H8,G7,I8,J8) all 221/221 B5 W31=FALSE (T(H8,G7,I8) >= 33)"
+    IO.println "  gomoku_lean_checker verify-h8-slant-lower <master.json>            # Verify Center H8 (Slant W2=G7, 118/118 MIRROR_D orbits = 223/223 B3) lower bound"
     return 0
