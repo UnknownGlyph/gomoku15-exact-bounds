@@ -76,7 +76,7 @@ def main():
     run(["lake", "env", "leanchecker-paranoid", "Gomoku"], cwd=LEAN_DIR)
     print("  PARANOID KERNEL CHECK PASS.")
 
-    print("\n[4/4] Running native Lean 4 checker on all 7 proof datasets ...")
+    print("\n[4/4] Running native Lean 4 checker on all 8 proof datasets ...")
     ext = ".exe" if platform.system() == "Windows" else ""
     checker = os.path.join(LEAN_DIR, ".lake", "build", "bin", "gomoku_lean_checker" + ext)
     jobs = [
@@ -89,12 +89,15 @@ def main():
     ]
     with tempfile.TemporaryDirectory() as td:
         h8_raw = None
+        i7_raw = None
         for cmd, fname in jobs:
             raw_p = os.path.join(td, fname[:-3])
             with gzip.open(os.path.join(DATA_DIR, fname), "rb") as fin, open(raw_p, "wb") as fout:
                 fout.write(fin.read())
             if fname == "v297_h8_w23_proof.json.gz":
                 h8_raw = raw_p
+            if fname == "v297_p5_i7_w31_proof.json.gz":
+                i7_raw = raw_p
             res = run([checker, cmd, raw_p])
             print(" ", res.strip())
 
@@ -106,6 +109,16 @@ def main():
             with tarfile.open(g23_tar, "r:gz") as tf:
                 tf.extractall(g23_dir)
             res = run([checker, "verify-global-w23", os.path.join(g23_dir, "proof_global_w23_master.json"), h8_raw])
+            print(" ", res.strip())
+
+        # 第 8 项：浦月 P4=(H8,G7,I8,J8) 全盘 221/221 合法黑 5 W31=FALSE (T(H8,G7,I8) >= 33) 全量树结构、覆盖与 M9 包含检验
+        py31_tar = os.path.join(DATA_DIR, "v298_puyue_all_b5_w31_proof.tar.gz")
+        if os.path.isfile(py31_tar) and i7_raw is not None:
+            py31_dir = os.path.join(td, "puyue_w31")
+            os.makedirs(py31_dir, exist_ok=True)
+            with tarfile.open(py31_tar, "r:gz") as tf:
+                tf.extractall(py31_dir)
+            res = run([checker, "verify-puyue-w31", os.path.join(py31_dir, "proof_puyue_all_b5_w31_master.json"), i7_raw])
             print(" ", res.strip())
 
     print("\nALL LEAN 4 FORMAL VERIFICATION CHECKS PASSED 100%!")

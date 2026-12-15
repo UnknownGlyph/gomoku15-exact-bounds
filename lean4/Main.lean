@@ -731,11 +731,11 @@ def cmdVerifyV297 (path : String) : IO UInt32 := do
     | .ok msg => IO.println msg; return 0
     | .error e => IO.eprintln s!"LEAN4_V297_FAIL: {e}"; return 1
 
-/-- 泛化版下界反证树节点审计器（支持 `|B0| ≥ 1` 跨轨 M9 超集树，以剩余手数 `expRem` 精确守恒）。 -/
-partial def auditLowerNode (j : Json) (expB expW : List Coord) (expTurn expRem : Nat)
+/-- 泛化版下界反证树节点审计器（支持 `|B0| ≥ 1` 跨轨 M9 超集树，以剩余手数 `expRem` 与目标总手数 `targetPly` 精确守恒）。 -/
+partial def auditLowerNode (j : Json) (expB expW : List Coord) (expTurn expRem targetPly : Nat)
     (st : V297Stats) : Except String V297Stats := do
   let ntype ← (← j.getObjVal? "type").getStr?
-  let plyUsed := 23 - expRem
+  let plyUsed := targetPly - expRem
   let st := { st with nodes := st.nodes + 1, maxDepth := max st.maxDepth plyUsed }
   match ntype with
   | "W5_WIN" => pure st
@@ -767,7 +767,7 @@ partial def auditLowerNode (j : Json) (expB expW : List Coord) (expTurn expRem :
     if !isEmptyCell bSet wSet wMove then
       throw s!"W_BRANCH move {sqName wMove} is not empty!"
     let ch ← j.getObjVal? "child"
-    auditLowerNode ch expB (wMove :: expW) 1 (expRem - 1) { st with wBranches := st.wBranches + 1 }
+    auditLowerNode ch expB (wMove :: expW) 1 (expRem - 1) targetPly { st with wBranches := st.wBranches + 1 }
   | "F1" | "F2" =>
     if expTurn != 1 then throw s!"{ntype} at turn {expTurn}"
     if expRem == 0 then throw s!"{ntype} at rem=0"
@@ -780,7 +780,7 @@ partial def auditLowerNode (j : Json) (expB expW : List Coord) (expTurn expRem :
     for (bk, bv) in chObj.toList do
       let bMove ← parseSq bk
       if !isEmptyCell bSet wSet bMove then throw s!"{ntype} black move {bk} occupied"
-      cur ← auditLowerNode bv (bMove :: expB) expW 2 (expRem - 1) cur
+      cur ← auditLowerNode bv (bMove :: expB) expW 2 (expRem - 1) targetPly cur
     pure cur
   | "FULL_B_M9" =>
     if expTurn != 1 then throw s!"FULL_B_M9 at turn {expTurn}"
@@ -820,7 +820,7 @@ partial def auditLowerNode (j : Json) (expB expW : List Coord) (expTurn expRem :
       let bMove ← parseSq bk
       if !isEmptyCell bSet wSet bMove then throw s!"FULL_B_M9 single {bk} occupied"
       covered := covered.set! bMove.val true
-      cur ← auditLowerNode bv (bMove :: expB) expW 2 (expRem - 1) cur
+      cur ← auditLowerNode bv (bMove :: expB) expW 2 (expRem - 1) targetPly cur
     for q in List.finRange 225 do
       if isEmptyCell bSet wSet q && !covered[q.val]! then
         throw s!"FULL_B_M9 uncovered empty black move: {sqName q}"
@@ -908,7 +908,7 @@ def cmdVerifyGlobalW23 (masterPath h8Path : String) : IO UInt32 := do
         let b3 ← parseSq bk
         let mq := h8MirrorCanonical b3
         covered := covered.set! mq.val true
-        st ← auditLowerNode bv [b3, h8] [h7] 2 20 st
+        st ← auditLowerNode bv [b3, h8] [h7] 2 20 23 st
       for q in List.finRange 225 do
         if q != h8 && q != h7 then
           let mq := h8MirrorCanonical q
@@ -975,7 +975,7 @@ def cmdVerifyGlobalW23 (masterPath h8Path : String) : IO UInt32 := do
             if b0Set b3 || b3 == w2 then throw s!"{relFile} occupied B3 {bk}"
             let cq := symCanonCoord sym b3
             covB3 := covB3.set! cq.val true
-            st ← auditLowerNode bv (b3 :: b0) [w2] 2 20 st
+            st ← auditLowerNode bv (b3 :: b0) [w2] 2 20 23 st
           for q in List.finRange 225 do
             if !b0Set q && q != w2 then
               let cq := symCanonCoord sym q
@@ -1003,6 +1003,133 @@ def cmdVerifyGlobalW23 (masterPath h8Path : String) : IO UInt32 := do
     IO.println s!"LEAN4_GLOBAL_W23_STRUCTURE_AND_M9_PASS | target_ply=23 | d4_orbits={uniqOrbs}/36 | empty_b1_squares={cov225}/225 | packs={totPacks}+H8 | nodes={totStats.nodes} | external_false_leaves={totStats.leaves} | w_branches={totStats.wBranches} | full_b_m9={totStats.fullBM9} | m9_supersets={totStats.m9Supersets} | f1_f2={totStats.f2Nodes} | max_ply={totStats.maxDepth}"
     return 0
 
+/-- 命令 5：独立核验浦月最强四手主线 `P4=(H8,G7,I8,J8)` 全部 221/221 合法黑 5 的 $W_{31}=\mathrm{FALSE}$ 完整证明树（无条件推出 $T(\mathrm{H8,G7,I8}) \ge 33$）。
+    注：明确区分信任边界——本命令由 Lean 4 核验 221/221 合法黑 5 零遗漏覆盖、`I7` 定理 B、每包全部合法黑 7 覆盖、M9 超集包含与手数守恒；
+    `LEAF_FALSE` 博弈真值由外部 SHA256 锁定 V298 + V292 + V155 双引擎交叉复核承担。 -/
+def cmdVerifyPuyueW31 (masterPath i7Path : String) : IO UInt32 := do
+  let masterTxt ← IO.FS.readFile masterPath
+  let i7Txt ← IO.FS.readFile i7Path
+  let baseDir := match (System.FilePath.mk masterPath).parent with
+    | some p => p.toString
+    | none => "."
+  match Json.parse masterTxt, Json.parse i7Txt with
+  | .error e, _ => IO.eprintln s!"LEAN4_PUYUE_W31_FAIL: master JSON parse error: {e}"; return 1
+  | _, .error e => IO.eprintln s!"LEAN4_PUYUE_W31_FAIL: p5_i7 JSON parse error: {e}"; return 1
+  | .ok mJ, .ok i7J =>
+    let baseInit : Except String (List Coord × List Coord × Coord) := do
+      let h8 ← parseSq "H8"
+      let i8 ← parseSq "I8"
+      let g7 ← parseSq "G7"
+      let j8 ← parseSq "J8"
+      let i7 ← parseSq "I7"
+      pure ([h8, i8], [g7, j8], i7)
+    let (baseB, baseW, sqI7) ← match baseInit with
+      | .ok v => pure v
+      | .error e => IO.eprintln s!"LEAN4_PUYUE_W31_FAIL: {e}"; return 1
+    let baseOcc := mkStoneSet (baseB ++ baseW)
+    let mut b5Cov : Array Bool := Array.replicate 225 false
+    let mut totStats : V297Stats := {}
+    let mut totPacks := 0
+
+    -- 1. 校验主力五手 B5=I7 (V297 定理 B：root_b={H8,I8,I7}, root_w={G7,J8,W6}, W6=G9 后黑 7 先行)
+    let i7Chk : Except String V297Stats := do
+      let dl ← (← i7J.getObjVal? "target_ply").getNat?
+      if dl != 31 then throw s!"I7 target_ply={dl} != 31"
+      let rb ← parseCoordArray (← i7J.getObjVal? "root_b")
+      let rw ← parseCoordArray (← i7J.getObjVal? "root_w")
+      checkDisjointLists rb rw
+      assertSameSet (sqI7 :: baseB) rb "I7 root_b"
+      if rw.length != 3 then throw s!"I7 root_w length {rw.length} != 3"
+      assertSubset baseW rw "I7 root_w"
+      auditV297Node (← i7J.getObjVal? "tree") rb rw 1 31 {}
+    match i7Chk with
+    | .error e => IO.eprintln s!"LEAN4_PUYUE_W31_FAIL (P5_I7): {e}"; return 1
+    | .ok i7St =>
+      totStats := i7St
+      b5Cov := b5Cov.set! sqI7.val true
+
+    -- 2. 逐包流式校验全部剩余 220 个合法黑 5 证明树
+    let packsArr ← match (mJ.getObjVal? "packs" >>= Json.getArr?) with
+      | .ok a => pure a
+      | .error e => IO.eprintln s!"LEAN4_PUYUE_W31_FAIL: missing packs: {e}"; return 1
+    for pJ in packsArr do
+      let relFile ← match (pJ.getObjVal? "tree_file" >>= Json.getStr?) with
+        | .ok s => pure s
+        | .error e => IO.eprintln s!"LEAN4_PUYUE_W31_FAIL: bad tree_file: {e}"; return 1
+      let fullPath := joinRelPath baseDir relFile
+      let pTxt ← IO.FS.readFile fullPath
+      match Json.parse pTxt with
+      | .error e => IO.eprintln s!"LEAN4_PUYUE_W31_FAIL: parse {fullPath}: {e}"; return 1
+      | .ok tJ =>
+        let chk : Except String (List Coord × V297Stats) := do
+          let exB5 ← parseCoordArray (← tJ.getObjVal? "extra_b5")
+          let bRoot ← parseCoordArray (← tJ.getObjVal? "b_root")
+          let wRoot ← parseCoordArray (← tJ.getObjVal? "w_root")
+          let w6 ← parseSq (← (← tJ.getObjVal? "w6").getStr?)
+          if exB5.isEmpty then throw s!"Empty extra_b5 in {relFile}"
+          checkDisjointLists bRoot wRoot
+          assertSameSet (baseB ++ exB5) bRoot s!"{relFile} b_root"
+          assertSameSet (w6 :: baseW) wRoot s!"{relFile} w_root"
+          for q in exB5 do
+            if baseOcc q then throw s!"{relFile} extra_b5 hits P4 stone {sqName q}"
+          let mode := match (tJ.getObjVal? "mode" >>= Json.getStr?) with
+            | .ok s => s
+            | .error _ => "STANDARD"
+          let mut st := totStats
+          if mode == "FORCED_ROOT" then
+            st ← auditLowerNode (← tJ.getObjVal? "root_tree") bRoot wRoot 1 25 31 st
+          else
+            let bRootSet := mkStoneSet bRoot
+            let wRootSet := mkStoneSet wRoot
+            let mut covB7 : Array Bool := Array.replicate 225 false
+            if let Except.ok farArr := (tJ.getObjVal? "far_supersets" >>= Json.getArr?) then
+              for fj in farArr do
+                let bS ← parseCoordArray (← fj.getObjVal? "bset")
+                let wS ← parseCoordArray (← fj.getObjVal? "wset")
+                let fh ← (← fj.getObjVal? "horizon").getNat?
+                let ft ← (← fj.getObjVal? "turn").getNat?
+                if fh != 23 || ft != 1 then throw s!"Bad far_superset turn/h in {relFile}"
+                if wS.length != 4 then throw s!"Bad far_superset wset len in {relFile}"
+                checkDisjointLists bS wS
+                if bS.length + wS.length + fh > 225 then throw s!"stoneCount+rem > 225 in {relFile}"
+                assertSubset bRoot bS s!"{relFile} far b_root"
+                assertSubset wRoot wS s!"{relFile} far w_root"
+                let covArr ← parseCoordArray (← fj.getObjVal? "covered_b7")
+                let bSSet := mkStoneSet bS
+                for q in covArr do
+                  if bRootSet q || wRootSet q then throw s!"{relFile} far_superset covers occupied {sqName q}"
+                  if !bSSet q then throw s!"{relFile} far_superset missing B7 {sqName q}"
+                  covB7 := covB7.set! q.val true
+                st := { st with nodes := st.nodes + 1, m9Supersets := st.m9Supersets + 1 }
+            let orbObj ← (← tJ.getObjVal? "orbit_proofs").getObj?
+            for (bk, bv) in orbObj.toList do
+              let b7 ← parseSq bk
+              if bRootSet b7 || wRootSet b7 then throw s!"{relFile} occupied B7 {bk}"
+              covB7 := covB7.set! b7.val true
+              st ← auditLowerNode bv (b7 :: bRoot) wRoot 2 24 31 st
+            for q in List.finRange 225 do
+              if !bRootSet q && !wRootSet q && !covB7[q.val]! then
+                throw s!"{relFile} uncovered B7 square: {sqName q}"
+          pure (exB5, st)
+        match chk with
+        | .error e => IO.eprintln s!"LEAN4_PUYUE_W31_FAIL ({relFile}): {e}"; return 1
+        | .ok (exB5, nextSt) =>
+          totStats := nextSt
+          totPacks := totPacks + 1
+          for q in exB5 do
+            b5Cov := b5Cov.set! q.val true
+
+    -- 3. 终极全盘校验：浦月 P4=(H8,G7,I8,J8) 之外全部 221/221 合法黑 5 零遗漏全覆盖！
+    let mut cov221 := 0
+    for q in List.finRange 225 do
+      if !baseOcc q then
+        if !b5Cov[q.val]! then
+          IO.eprintln s!"LEAN4_PUYUE_W31_FAIL: uncovered legal B5 square {sqName q}"
+          return 1
+        cov221 := cov221 + 1
+    IO.println s!"LEAN4_PUYUE_W31_STRUCTURE_AND_M9_PASS | target_ply=31 | p4=(H8,G7,I8,J8) | covered_b5={cov221}/221 | packs={totPacks}+I7 | nodes={totStats.nodes} | external_false_leaves={totStats.leaves} | w_branches={totStats.wBranches} | full_b_m9={totStats.fullBM9} | m9_supersets={totStats.m9Supersets} | f1_f2={totStats.f2Nodes} | max_ply={totStats.maxDepth}"
+    return 0
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["verify-orbits", p] => cmdVerifyOrbits p
@@ -1013,6 +1140,7 @@ def main (args : List String) : IO UInt32 := do
   | ["verify-def-certs", p] => cmdVerifyDefCerts p
   | ["verify-v297", p] => cmdVerifyV297 p
   | ["verify-global-w23", mp, h8p] => cmdVerifyGlobalW23 mp h8p
+  | ["verify-puyue-w31", mp, i7p] => cmdVerifyPuyueW31 mp i7p
   | _ =>
     IO.println "Usage:"
     IO.println "  gomoku_lean_checker verify-orbits <black33_book.json>             # Verify 35 D4 orbit skeleton (structure only)"
@@ -1023,4 +1151,5 @@ def main (args : List String) : IO UInt32 := do
     IO.println "  gomoku_lean_checker verify-def-certs <def_certs.json>              # Verify explicit DefCerts via Gomoku.checkDefCert"
     IO.println "  gomoku_lean_checker verify-v297 <v297_proof.json>                  # Verify V297 tree structure, coverage & M9 inclusion (leaves external V292/V155)"
     IO.println "  gomoku_lean_checker verify-global-w23 <master.json> <h8_w23.json>  # Verify global 36-orbit (225/225 B1) W23=FALSE structure, symmetry, coverage & M9 inclusion"
+    IO.println "  gomoku_lean_checker verify-puyue-w31 <master.json> <p5_i7.json>    # Verify Puyue P4=(H8,G7,I8,J8) all 221/221 B5 W31=FALSE (T(H8,G7,I8) >= 33)"
     return 0

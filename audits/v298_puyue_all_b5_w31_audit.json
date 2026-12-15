@@ -1,0 +1,31 @@
+{
+  "theorem": "Puyue Mainline P4=(H8,G7,I8,J8) All 221/221 Legal B5 => W31 = FALSE (Unconditional T(H8,G7,I8) >= 33 ply)",
+  "PASS": true,
+  "covered_b5_squares": 221,
+  "p5_i7_v297_audit_ref": "audits/v297_p5_puyue_i7_w31_audit.json (219/219 B7)",
+  "v298_cpp_sha256": "147970ffcd4bae6b30cb55e8b13541cb16623d1c497114fd7d5dd4c46fbb10b7",
+  "v292_cpp_sha256": "dc2f330b5d755b145a7d0a87a48f532c9b47c3572ff5bc7b2b8a78d690bdf860",
+  "v155_exe_sha256": "4481d5713bbad5576d81967b0125afc78800e88669b8a64705859989c68abf85",
+  "pack_count": 95,
+  "facts_total_lines": 297381,
+  "rejected_timeout": 33808,
+  "rejected_true": 8386,
+  "used_unique_false_facts_v298": 106182,
+  "audited_tree_nodes": 104851,
+  "max_ply_expanded": 19,
+  "kind_counts": {
+    "W_BRANCH": 8919,
+    "LEAF_FALSE": 94630,
+    "FULL_B_M9": 1200,
+    "F2": 98,
+    "F1": 4
+  },
+  "total_states_v298": 15843241645,
+  "total_es_v298": 4242390635,
+  "total_t11_v298": 2647488523,
+  "v292_cross_check_passed": 95,
+  "v292_cross_check_total": 95,
+  "v155_cross_check_passed": 33,
+  "v155_cross_check_total": 33,
+  "audit_wall_sec": 150.71
+}

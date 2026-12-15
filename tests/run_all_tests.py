@@ -96,8 +96,8 @@ def test_all_35_orbits_black33():
                     bd.play(strong_greedy_move(bd, 2))
 
             assert bd.winner() == 1, f"黑方在 W2={sq_name(w2)} 未胜！ply={bd.ply}"
-            limit = 33 if sq_name(d4_canonical_w2(w2)[0]) == "G7" else 31
-            assert bd.ply <= limit, f"W2={sq_name(w2)} 超出手数界: ply={bd.ply} > {limit}"
+            limit = b_eng.orbit_max_ply
+            assert bd.ply <= limit, f"W2={sq_name(w2)} 超出轨道精确上界: ply={bd.ply} > {limit}"
             if idx < 35:
                 worst_ply = max(worst_ply, bd.ply)
                 if bd.ply <= 31:
