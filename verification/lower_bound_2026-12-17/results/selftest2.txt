@@ -1,0 +1,1 @@
+selftest black_wins=8369 trivial_noviable=1344 trials=20000 proven_false=11628 (all correct=yes) unknown=8372 bad=0

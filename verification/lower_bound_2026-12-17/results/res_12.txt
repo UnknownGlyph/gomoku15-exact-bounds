@@ -1,0 +1,1 @@
+seed 12 n 10000 black_wins 4799 unsound_FALSE 0 wrong_TRUE 2 timeout 0

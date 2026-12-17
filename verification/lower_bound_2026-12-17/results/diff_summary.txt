@@ -1,0 +1,7 @@
+gen_1.txt valid 1932 skipped_with_five 68 black_wins 865 unsound_FALSE 0 wrong_TRUE 0
+gen_11.txt valid 19318 skipped_with_five 682 black_wins 9124 unsound_FALSE 0 wrong_TRUE 0
+gen_12.txt valid 9728 skipped_with_five 272 black_wins 4674 unsound_FALSE 0 wrong_TRUE 0
+gen_13.txt valid 5776 skipped_with_five 224 black_wins 2561 unsound_FALSE 0 wrong_TRUE 0
+gen_14.txt valid 9651 skipped_with_five 349 black_wins 4580 unsound_FALSE 0 wrong_TRUE 0
+gen_21.txt valid 20000 skipped_with_five 0 black_wins 9498 unsound_FALSE 0 wrong_TRUE 0
+gen_22.txt valid 4000 skipped_with_five 0 black_wins 1812 unsound_FALSE 0 wrong_TRUE 0
